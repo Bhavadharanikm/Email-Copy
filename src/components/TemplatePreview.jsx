@@ -4772,12 +4772,22 @@ export default function TemplatePreview({ pulseGenBtn = false, welcomeFlow = fal
       tiktokUrl:    'https://www.tiktok.com/',
       websiteUrl:   '',
     }
-    fetchFooterData({ clientName: selectedClient.name })
+    const load = () => fetchFooterData({ clientName: selectedClient.name })
       .then(data => {
         if (data?.found) setClientFooter(data)
         else setClientFooter(mockFooter)  // sheet has no entry yet → use mock
       })
       .catch(() => setClientFooter(mockFooter))
+    load()
+    /* Coming back to this tab (from editing the sheet, usually) reloads the
+       footer, so the preview on screen never lags the brand board. */
+    const onFocus = () => { if (document.visibilityState === 'visible') load() }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onFocus)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onFocus)
+    }
   }, [selectedClient?.name])  // eslint-disable-line react-hooks/exhaustive-deps
 
   // Inject zoom into the email body — iframe stays full size, content scales
