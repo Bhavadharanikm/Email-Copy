@@ -41,6 +41,7 @@ export function outlookIssues(html) {
   if (hidden)  issues.push(`${hidden} hidden image${hidden > 1 ? 's' : ''} would show in Windows Outlook (a second hero, usually). Re-open the Preview so the template re-renders with the Outlook guard.`)
   if (unsized) issues.push(`${unsized} image${unsized > 1 ? 's have' : ' has'} no width attribute, so Windows Outlook shows ${unsized > 1 ? 'them' : 'it'} at full file size (the giant-logo bug). Re-open the Preview to re-render.`)
   if (floating) issues.push(`${floating} image${floating > 1 ? 's are' : ' is'} still live HTML (positioned with CSS), which Windows Outlook cannot lay out. Go back to Preview and run Generate Images so ${floating > 1 ? 'they are' : 'it is'} baked.`)
+  if (!s.includes('<!--outlook-hardened-->')) issues.push('This email was rendered before the Outlook scaffolding was added (PNG settings, font fallback, 600px frame). Re-open the Preview so it re-renders.')
   void tracking
   return issues
 }

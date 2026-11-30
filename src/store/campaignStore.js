@@ -96,8 +96,8 @@ export const DRAFT_KEYS = [
   'prompt', 'variations', 'selectedVariation', 'generatedCopy', 'selectedImages',
   'headerStyle', 'imageStyle', 'aiReasoning', 'aiRecommendDone', 'templateLabel',
   'generatedUrls', 'imageGenHtml', 'approvalStatus', 'approvalNotes', 'ghlPushResult',
-  'clientFooter', 'previewTemplateId', 'editorSettings', 'currentStep',
-]
+  'previewTemplateId', 'editorSettings', 'currentStep',
+]  // clientFooter is not persisted: it is fetched fresh from the sheet on every preview mount
 export function pickDraft(state) {
   const out = {}
   for (const k of DRAFT_KEYS) if (state[k] !== undefined) out[k] = state[k]

@@ -501,6 +501,13 @@ Outlook on Windows renders with Word, not a browser engine. Two consequences:
   Approve page (weekly, welcome flow, repeat booking) and lists unsized images,
   unguarded hidden images and still-live positioned images in a red card
   (`OutlookWarning`). It warns; it does not block the push.
+- `outlookHarden` (same file) adds the Outlook-only scaffolding to the final HTML:
+  Office settings (AllowPNG, 96 DPI) so baked PNGs are not rescaled, web-font
+  loaders wrapped in `<!--[if !mso]><!-->` so Outlook falls through the font
+  stack instead of to Times New Roman, and a ghost `<table width="600">` so the
+  live text sections do not stretch. All inside conditional comments: the
+  non-Outlook HTML is byte-identical. The checker asks for a re-render when the
+  `<!--outlook-hardened-->` marker is missing.
 Emails pushed before this keep the old HTML until opened and pushed again.
 
 ### How to check
