@@ -456,7 +456,7 @@ function buildTemplateWeek2v2({ client, copy, images, footerData, isHeroGenerate
   const dividerCol   = lightBg ? '#e0e0e0' : '#444444'
 
   const logoOverlay = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:${logoSize * 6}px;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:${logoSize * 6}px;object-fit:contain;object-position:center;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:${mutedTextCol};margin-bottom:10px;">${client?.name||''}</div>`
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>
@@ -591,7 +591,7 @@ function buildTemplateWeek6v2({ client, copy, images, footerData, isHeroGenerate
   const dividerCol   = lightBg ? '#e0e0e0' : '#444444'
 
   const logoOverlay = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:${logoSize * 6}px;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:${logoSize * 6}px;object-fit:contain;object-position:center;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:${mutedTextCol};margin-bottom:10px;">${client?.name||''}</div>`
 
   const hw = (copy.headlineText || '').trim().split(/\s+/).filter(Boolean)
@@ -720,7 +720,7 @@ function buildTemplateWeek4v2b({ client, copy, images, footerData, isHeroGenerat
   const dividerCol   = lightBg ? '#e0e0e0' : '#444444'
 
   const logoOverlay = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:${logoSize * 6}px;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:${logoSize * 6}px;object-fit:contain;object-position:center;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:${mutedTextCol};margin-bottom:10px;">${client?.name||''}</div>`
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>
@@ -867,7 +867,7 @@ function buildTemplateWeek3v2({ client, copy, images, footerData, isHeroGenerate
   const pageBgRgba0  = `rgba(${_r},${_g},${_b},0)`
 
   const logoHtml = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="height:${logoSize}px;width:auto;max-width:${logoSize * 5}px;display:inline-block;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="height:${logoSize}px;width:auto;max-width:${logoSize * 5}px;object-fit:contain;object-position:center;display:inline-block;filter:${logoFilter};"/>`
     : `<span style="font-family:Arial,sans-serif;font-size:15px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff;">${client?.name||''}</span>`
 
   const card2Src = img2 || img1
@@ -1020,7 +1020,7 @@ function buildTemplateWeek5v2({ client, copy, images, footerData, isHeroGenerate
   const dividerCol   = lightBg ? '#e0e0e0' : '#444444'
 
   const logoHtml = logoUrl
-    ? `<img src="${logoUrl}" alt="${name}" style="height:${logoSize}px;width:auto;max-width:160px;display:inline-block;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${name}" style="height:${logoSize}px;width:auto;max-width:160px;object-fit:contain;object-position:center;display:inline-block;filter:${logoFilter};"/>`
     : `<span style="font-family:Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#fff;">${name}</span>`
 
   const hw5 = (copy.headlineText || '').trim().split(/\s+/).filter(Boolean)
@@ -1371,7 +1371,7 @@ function buildTemplateWeek9({ client, copy, images, footerData, isHeroGenerated 
   const indent      = Math.round(textSize * 0.55)
 
   const logoOverlay = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:block;height:${logoSize}px;width:auto;max-width:${logoSize*6}px;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:block;height:${logoSize}px;width:auto;max-width:${logoSize*6}px;object-fit:contain;object-position:center;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#ffffff;">${client?.name||''}</div>`
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>
@@ -1507,7 +1507,7 @@ function buildTemplateWeek7v2({ client, copy, images, footerData, isHeroGenerate
   const dividerCol   = lightBg ? '#e0e0e0' : '#444444'
 
   const logoOverlay = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:${logoSize * 6}px;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:${logoSize * 6}px;object-fit:contain;object-position:center;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:${mutedTextCol};margin-bottom:10px;">${client?.name||''}</div>`
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>
@@ -1662,7 +1662,7 @@ function buildTemplateWeek8v2({ client, copy, images, footerData, isHeroGenerate
   const dividerCol   = lightBg ? '#e0e0e0' : '#444444'
 
   const logoOverlay = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:${logoSize * 6}px;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:${logoSize * 6}px;object-fit:contain;object-position:center;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:${mutedTextCol};margin-bottom:10px;">${client?.name||''}</div>`
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>
@@ -1861,7 +1861,7 @@ function buildTemplateWeek1WF({ client, copy, images, footerData, isHeroGenerate
 
   const logoFilter = logoColor === 'white' ? 'brightness(0) invert(1)' : logoColor === 'black' ? 'brightness(0)' : 'none'
   const logoOverlay = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;object-fit:contain;object-position:center;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:${mutedTextCol};">${client?.name||''}</div>`
 
   /* The logo now sits on the photo, so it defaults to white rather than to the
@@ -1870,7 +1870,7 @@ function buildTemplateWeek1WF({ client, copy, images, footerData, isHeroGenerate
      own colours, White and Black are the filters. Same rule in the bake. */
   const heroLogoFilter = logoFilter
   const logoOverlayOnHero = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;filter:${heroLogoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;object-fit:contain;object-position:center;filter:${heroLogoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:20px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#ffffff;text-shadow:0 1px 6px rgba(0,0,0,.4);">${client?.name||''}</div>`
 
   const cards = Array.isArray(copy.propertyCards) ? copy.propertyCards.filter(Boolean) : []
@@ -2114,7 +2114,7 @@ function buildTemplateWeek2WF({ client, copy, images, footerData, isHeroGenerate
   /* The arch puts the logo above the photo on the page background, so it keeps
      its own colours and the text fallback is dark, not white. */
   const logoOnPage = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;object-fit:contain;object-position:center;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:16px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:${textCol};">${client?.name||''}</div>`
 
   const introCta = copy.introCtaText || ''
@@ -2401,7 +2401,7 @@ function buildTemplateWeek3WF({ client, copy, images, footerData, isHeroGenerate
      own colours, White and Black are the filters. Same rule in the bake. */
   const heroLogoFilter = logoFilter
   const logoOverlayOnHero = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;filter:${heroLogoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;object-fit:contain;object-position:center;filter:${heroLogoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:20px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#ffffff;text-shadow:0 1px 6px rgba(0,0,0,.4);">${client?.name||''}</div>`
 
   /* Week 3 has no hero CTA field of its own, so the hero pill carries the
@@ -2681,7 +2681,7 @@ function buildTemplateWeek4WF({ client, copy, images, footerData, isHeroGenerate
   const logoUrl = client?.logoUrl || ''
   const logoFilter = logoColor === 'white' ? 'brightness(0) invert(1)' : logoColor === 'black' ? 'brightness(0)' : 'none'
   const logoOnPage = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;object-fit:contain;object-position:center;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:24px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:${textCol};">${client?.name||''}</div>`
 
   const subhead    = (copy.sectionSubhead || copy.subhead || '').replace(/\n/g, '<br>')
@@ -2924,7 +2924,7 @@ function buildTemplateWeek5WF({ client, copy, images, footerData, isHeroGenerate
      own colours, White and Black are the filters. Same rule in the bake. */
   const heroLogoFilter = logoFilter
   const logoOverlayOnHero = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;filter:${heroLogoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;object-fit:contain;object-position:center;filter:${heroLogoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:20px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#ffffff;text-shadow:0 1px 6px rgba(0,0,0,.4);">${client?.name||''}</div>`
   /* Email 5 carries no button on the hero photo (removed 2026-09-14); its one
      CTA is the button at the end of the email. */
@@ -3218,7 +3218,7 @@ function buildTemplateWeek6WF({ client, copy, images, footerData, isHeroGenerate
      own colours, White and Black are the filters. Same rule in the bake. */
   const heroLogoFilter = logoFilter
   const logoOverlayOnHero = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;filter:${heroLogoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;object-fit:contain;object-position:center;filter:${heroLogoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:20px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#ffffff;text-shadow:0 1px 6px rgba(0,0,0,.4);">${client?.name||''}</div>`
 
   /* The intro arrives as one or two paragraphs; a blank line is a break. */
@@ -3429,7 +3429,7 @@ function buildTemplateWeek7WF({ client, copy, images, footerData, isHeroGenerate
 
   const logoFilter = logoColor === 'white' ? 'brightness(0) invert(1)' : logoColor === 'black' ? 'brightness(0)' : 'none'
   const logoBlock = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name || ''}"${logoSizeAttr(footerData, logoSize, 220)} style="height:${logoSize}px;width:auto;max-width:220px;display:inline-block;border:0;outline:none;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name || ''}"${logoSizeAttr(footerData, logoSize, 220)} style="height:${logoSize}px;width:auto;max-width:220px;object-fit:contain;object-position:center;display:inline-block;border:0;outline:none;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${textCol};">${client?.name || ''}</div>`
 
   /* One button, drawn twice. Baked PNG when Generate Images has run, otherwise
@@ -3600,7 +3600,7 @@ function buildTemplateWeek8WF({ client, copy, images, footerData, isHeroGenerate
 
   const logoFilter = logoColor === 'white' ? 'brightness(0) invert(1)' : logoColor === 'black' ? 'brightness(0)' : 'none'
   const logoBlock = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name || ''}"${logoSizeAttr(footerData, logoSize, 220)} style="height:${logoSize}px;width:auto;max-width:220px;display:block;border:0;outline:none;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name || ''}"${logoSizeAttr(footerData, logoSize, 220)} style="height:${logoSize}px;width:auto;max-width:220px;object-fit:contain;object-position:center;display:block;border:0;outline:none;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:18px;line-height:24px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${textCol};">${client?.name || ''}</div>`
 
   const iconKeys = wfPickIcons(points)
@@ -3778,7 +3778,7 @@ function buildTemplateWeek9WF({ client, copy, images, footerData,
 
   const logoFilter = logoColor === 'white' ? 'brightness(0) invert(1)' : logoColor === 'black' ? 'brightness(0)' : 'none'
   const logoBlock = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name || ''}"${logoSizeAttr(footerData, logoSize, 220)} style="height:${logoSize}px;width:auto;max-width:220px;display:inline-block;border:0;outline:none;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name || ''}"${logoSizeAttr(footerData, logoSize, 220)} style="height:${logoSize}px;width:auto;max-width:220px;object-fit:contain;object-position:center;display:inline-block;border:0;outline:none;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:18px;line-height:24px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${textCol};">${client?.name || ''}</div>`
 
   const iconKeys = wfPickIcons(points)
@@ -3945,7 +3945,7 @@ function buildTemplateRB1({ client, copy, images, footerData, isHeroGenerated = 
 
   const logoFilter = logoColor === 'white' ? 'brightness(0) invert(1)' : logoColor === 'black' ? 'brightness(0)' : 'none'
   const logoBlock = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name || ''}"${logoSizeAttr(footerData, logoSize, 220)} style="height:${logoSize}px;width:auto;max-width:220px;display:inline-block;border:0;outline:none;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name || ''}"${logoSizeAttr(footerData, logoSize, 220)} style="height:${logoSize}px;width:auto;max-width:220px;object-fit:contain;object-position:center;display:inline-block;border:0;outline:none;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${textCol};">${client?.name || ''}</div>`
 
   const ctaBtnHtml = (label, imgUrl) => imgUrl
@@ -4119,7 +4119,7 @@ function buildTemplateRB2({ client, copy, images, footerData, isHeroGenerated = 
 
   const logoFilter = logoColor === 'white' ? 'brightness(0) invert(1)' : logoColor === 'black' ? 'brightness(0)' : 'none'
   const logoOverlayOnHero = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;object-fit:contain;object-position:center;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:20px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#ffffff;text-shadow:0 1px 6px rgba(0,0,0,.4);">${client?.name||''}</div>`
 
   const cards = Array.isArray(copy.propertyCards) ? copy.propertyCards.filter(c => c && (c.name || c.description)) : []
@@ -4293,7 +4293,7 @@ function buildTemplateRB3({ client, copy, images, footerData, isHeroGenerated = 
 
   const logoFilter = logoColor === 'white' ? 'brightness(0) invert(1)' : logoColor === 'black' ? 'brightness(0)' : 'none'
   const logoOverlayOnHero = logoUrl
-    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;filter:${logoFilter};"/>`
+    ? `<img src="${logoUrl}" alt="${client?.name||''}" style="display:inline-block;height:${logoSize}px;width:auto;max-width:100%;object-fit:contain;object-position:center;filter:${logoFilter};"/>`
     : `<div style="font-family:Arial,sans-serif;font-size:20px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#ffffff;text-shadow:0 1px 6px rgba(0,0,0,.4);">${client?.name||''}</div>`
 
   /* Email 3 WF's split headline: the first word italic, the middle in heavy
