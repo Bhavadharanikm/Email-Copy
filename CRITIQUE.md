@@ -468,6 +468,13 @@ welcome-flow HTML swaps each filtered logo for its PNG with `filter:none`
 (`swapBakedLogos`). Emails baked before this keep the filter until Generate Images runs
 again and they are pushed again.
 
+Dec 2026 (Parker Reserve weekly Week 6): the weekly and repeat-booking footers had no
+such bake, so the White/Black footer buttons still reverted in Gmail. Now the footer
+logo in every pipeline bakes on its own the moment a colour other than Original is
+picked (`footerLogoBaked`, one transparent PNG per logo and colour, saved with the
+email's Adjust Design values), with no Generate Images needed. The live filter stays
+only until the PNG lands.
+
 ### How to check
 Set a white logo to black, Generate Images, push, then send a test email to Gmail. The
 logo must arrive black. In the pushed HTML, no `<img>` should carry `filter:brightness(0)`.
