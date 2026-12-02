@@ -275,6 +275,12 @@ function deepClean(v) {
   return v
 }
 
+/* Today's date in words, so the model never reaches for a past year. */
+function dateLine() {
+  const t = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/New_York' })
+  return `Today's date is ${t}. Every date, season, holiday or year in the copy must be relative to today, and a stay or offer must never be placed in a year that has already passed. A date quoted from a guest's own story keeps its original date.`
+}
+
 async function runJson(client, { system, content, schema, effort }) {
   const stream = client.beta.messages.stream({
     model: MODEL,
@@ -320,7 +326,7 @@ export async function generateWfCopy({ week, request, clientName, authToken = ''
   /* Effort per pass, medium unless the email's prompt says otherwise (Email 8's
      long checklist made a medium review alone run past 80s). */
   const effort = { write: 'medium', review: 'medium', ...(prompt.EFFORT || {}) }
-  const system = `${prompt.SYSTEM}\n\n${WRITING_STANDARD}`
+  const system = `${prompt.SYSTEM}\n\n${WRITING_STANDARD}\n\n${dateLine()}`
   const complete = (d) => Array.isArray(d?.variations) && d.variations.length >= 3
   const blockedError = (notes) => new Error(`Email ${week} can't be written yet. ${String(notes || '').trim() || 'The brief or request is missing what this email needs.'}`)
   const sharedPaths = prompt.SHARED_PATHS || []

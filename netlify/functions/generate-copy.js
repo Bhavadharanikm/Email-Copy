@@ -118,8 +118,11 @@ const rawHandler = async (event) => {
       body: JSON.stringify({
         jobId,
         callbackUrl: `${process.env.CALLBACK_BASE_URL || process.env.URL}/.netlify/functions/copy-callback`,
-        // Raw prompt sent exactly as typed — matches your n8n workflow's input format
-        prompt,
+        // The brief as typed, with today's date added at the end. The model has
+        // no clock: without this it wrote "early 2025 dates" in December 2026.
+        prompt: `${prompt}\n\n${dateLine()}`,
+        today:       todayText(),
+        currentYear: new Date().getFullYear(),
         // Extra context n8n can use for brand-aware copy generation
         clientId:   client.id,
         clientName: client.name,
@@ -147,6 +150,15 @@ const rawHandler = async (event) => {
       body: JSON.stringify({ error: err.message }),
     }
   }
+}
+
+
+/* Today's date in words, Eastern time, for the copy model. */
+export function todayText() {
+  return new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/New_York' })
+}
+export function dateLine() {
+  return `Today's date is ${todayText()}. Every date, season, holiday or year in the copy must be relative to today, and a stay or offer must never be placed in a year that has already passed. A date quoted from a guest's own story keeps its original date.`
 }
 
 export const handler = withAuth(rawHandler)
