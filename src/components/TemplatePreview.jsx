@@ -350,16 +350,23 @@ function buildFooter(client, footerData = null, options = {}) {
   /* HTML width/height as well as CSS: Outlook on Windows ignores CSS sizing on
      images and showed the logo at the file's full size. Browsers keep using the
      CSS (height set, width auto), so nothing changes elsewhere. */
-  const footerLogoH    = fd.footerLogoSize || 56
-  const footerLogoAttr = fd.footerLogoDims?.w && fd.footerLogoDims?.h
-    ? ` width="${Math.round(footerLogoH * fd.footerLogoDims.w / fd.footerLogoDims.h)}" height="${footerLogoH}"`
+  /* A very wide wordmark (Ponderosa: 12:1) at the chosen height would be wider
+     than the 600px column and stretch the whole email, so the height drops
+     until the logo fits inside the footer's padding. */
+  const FOOTER_LOGO_MAX_W = 520
+  const footerLogoRatio = fd.footerLogoDims?.w && fd.footerLogoDims?.h ? fd.footerLogoDims.w / fd.footerLogoDims.h : 0
+  const footerLogoH    = footerLogoRatio
+    ? Math.min(fd.footerLogoSize || 56, Math.floor(FOOTER_LOGO_MAX_W / footerLogoRatio))
+    : (fd.footerLogoSize || 56)
+  const footerLogoAttr = footerLogoRatio
+    ? ` width="${Math.round(footerLogoH * footerLogoRatio)}" height="${footerLogoH}"`
     : ''
   /* A baked PNG replaces the filter: Gmail and Outlook drop CSS filters, so a
      recoloured logo only reaches them as an image. */
   const footerLogoSrc    = (logoColorOpt !== 'original' && fd.footerLogoBakedUrl) ? fd.footerLogoBakedUrl : logoUrl
   const footerLogoCss    = footerLogoSrc === logoUrl ? footerLogoFilter : 'none'
   const logoHtml = logoUrl
-    ? `<div style="margin:0 0 20px;text-align:center">${logoBox}<img class="w5-footer-logo" src="${footerLogoSrc}" alt="${name}"${footerLogoAttr} style="height:${footerLogoH}px;width:auto;object-fit:contain;display:inline-block;filter:${footerLogoCss};opacity:${fd.footerLogoBox ? 1 : .8};"/>${logoBox ? '</span>' : ''}</div>`
+    ? `<div style="margin:0 0 20px;text-align:center">${logoBox}<img class="w5-footer-logo" src="${footerLogoSrc}" alt="${name}"${footerLogoAttr} style="height:${footerLogoH}px;width:auto;max-width:100%;object-fit:contain;display:inline-block;filter:${footerLogoCss};opacity:${fd.footerLogoBox ? 1 : .8};"/>${logoBox ? '</span>' : ''}</div>`
     : `<div style="margin:0 0 20px;${sysName}font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${textCol};font-family:Arial,sans-serif">${name}</div>`
 
   const contactParts = [
