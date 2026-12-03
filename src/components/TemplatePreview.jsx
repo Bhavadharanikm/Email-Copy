@@ -517,7 +517,7 @@ function buildTemplateWeek2v2({ client, copy, images, footerData, isHeroGenerate
   </div>`}
 
   <!-- SUBHEAD -->
-  ${copy.subhead ? `<div class="w2-section" style="padding:28px 48px 4px;text-align:center;background-color:${pageBg};"><div class="mobile-subhead" style="font-family:Georgia,serif;font-size:20px;font-weight:400;font-style:italic;color:${mutedTextCol};line-height:1.5;">${copy.subhead}</div></div>` : ''}
+  ${copy.subhead ? `<div class="w2-section" style="padding:28px 48px ${copy.ctaText ? '4px' : '28px'};text-align:center;background-color:${pageBg};"><div class="mobile-subhead" style="font-family:Georgia,serif;font-size:20px;font-weight:400;font-style:italic;color:${mutedTextCol};line-height:1.5;">${copy.subhead}</div></div>` : ''}
 
   <!-- CTA -->
   ${copy.ctaText ? `<div class="w2-section" style="padding:24px 48px 28px;text-align:center;background-color:${pageBg};">${btnImgUrl
@@ -1724,7 +1724,7 @@ ${(() => {
 })()}
 
   <!-- SUBHEAD -->
-  ${copy.subhead ? `<div class="w8v2-section" style="padding:28px 48px 4px;text-align:center;background-color:${pageBg};"><div class="mobile-subhead" style="font-family:Georgia,serif;font-size:20px;font-weight:400;font-style:italic;color:${mutedTextCol};line-height:1.5;">${copy.subhead}</div></div>` : ''}
+  ${copy.subhead ? `<div class="w8v2-section" style="padding:28px 48px ${copy.ctaText ? '4px' : '28px'};text-align:center;background-color:${pageBg};"><div class="mobile-subhead" style="font-family:Georgia,serif;font-size:20px;font-weight:400;font-style:italic;color:${mutedTextCol};line-height:1.5;">${copy.subhead}</div></div>` : ''}
 
   <!-- CTA -->
   ${copy.ctaText ? `<div class="w8v2-section" style="padding:24px 48px 28px;text-align:center;background-color:${pageBg};">${btnImgUrl
