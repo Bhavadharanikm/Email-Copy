@@ -159,7 +159,7 @@ export const RB_COPY_FIELDS = {
     { key: 'bodyBlock2',      label: 'Offer Block',       hint: '2–3 sentences. The offer as a reason to come back' },
     { key: 'sectionHeadline', label: 'Unit Block Title',  hint: '3–8 words. A choice: stay again or try something new. Blank hides the title' },
     { key: 'propertyCards',   label: 'Featured Units',    hint: 'Every stay type, name and description word for word from the brief, each with a View Dates button. Same in all', fixed: true, type: 'units', button: true },
-    { key: 'codeDisplay',     label: 'Code Display',      hint: 'The anniversary code only, never the Email 1 code. Same in all', fixed: true },
+    { key: 'codeDisplay',     label: 'Code Display',      hint: 'The anniversary code, or the flow’s one code when there is no separate one. Same in all', fixed: true },
     { key: 'termsLine',       label: 'Terms Line',        hint: 'Discount, minimum, validity and channel in one sentence', fixed: true },
     { key: 'closingLine',     label: 'Closing Line',      hint: '2–3 sentences, 25–45 words. No callback, no terms' },
     { key: 'signOff',         label: 'Sign-Off',          hint: 'Exactly as the brief documents it', fixed: true },

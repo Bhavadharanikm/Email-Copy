@@ -6865,7 +6865,10 @@ ${useLoraFont ? '<link href="https://fonts.googleapis.com/css2?family=Lora:wght@
         <div style={{
           position: 'fixed', left: 28, top: 280,
           width: 220, zIndex: 100,
-          maxHeight: 'calc(100vh - 124px)',
+          /* Its top sits 280px down, so it gets the height left below that (plus a
+             20px margin): a taller cap pushed the last sections off the screen,
+             out of reach of the panel's own scroll (Repeat Booking 2 and 3). */
+          maxHeight: 'calc(100vh - 300px)',
           overflowY: 'auto',
           overflowX: 'hidden',
           background: dark ? '#1e1e1e' : '#ffffff',

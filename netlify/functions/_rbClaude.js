@@ -189,7 +189,7 @@ Every other per-run field the instructions above list (property name, host sign-
 Reading a field from the brief this way is taking a documented value, not an inference. A field none of these supplies is a blocker, as the rules above say. A blocked field is left as an empty string: never write a placeholder such as "[CODE PENDING]" or "TBD" into any field, since every field is printed in the email as it stands. Provenance tags belong in "flags" only, never inside the copy.
 
 ${Number(email) === 3
-    ? 'This is Email 3: use the ANNIVERSARY code and its terms. Never use the returning-guest code from Emails 1 and 2, even if the section lists it first.'
+    ? 'This is Email 3: use the ANNIVERSARY code and its terms when the brief documents a separate one, and never swap in the returning-guest code then. Most clients have one code for the whole repeat booking flow: when the brief documents only that one code, Email 3 uses it and its terms as ANNIVERSARY_CODE. That is a documented value, not an inference and not a blocker.'
     : `This is Email ${email}: use the RETURNING-GUEST code and its terms (the same code for Emails 1 and 2). Never use the anniversary code meant for Email 3.`}
 For the stay types (UNIT_ROSTER, MULTI_UNIT): use the featured stays the REPEAT BOOKING FLOW section lists; if it lists none, use the stay types the brief documents in its own section on its stays or units (for example "Focus Units"). A brief that documents more than one stay type means MULTI_UNIT is yes. Their names and descriptions are copied word for word from the brief.`
 

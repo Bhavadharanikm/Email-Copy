@@ -112,7 +112,7 @@ The prompt from the user is the main source of information.
 
 5. No urgency. No deadlines in headlines, no "expires soon," "don't miss," "book before it's gone," scarcity, occupancy, or demand claims. Validity is stated once, as terms, in the Terms Line and Footer only.
 
-6. Copy the anniversary code, discount, minimum nights, validity, and early access terms exactly as given. The anniversary code is its own code, never the Email 1 returning-guest code.
+6. Copy the anniversary code, discount, minimum nights, validity, and early access terms exactly as given. When the brief documents a separate anniversary code, use it and never the Email 1 returning-guest code. When the client has one code for the whole repeat booking flow, that code is ANNIVERSARY_CODE.
 
 7. Never calculate or write a calendar date as fixed text. Validity is stated in the form supplied.
 
@@ -171,7 +171,7 @@ STAY_MONTH_MERGE_TAG:       merge tag, or NOT AVAILABLE
 STAY_SEASON_MERGE_TAG:      merge tag, or NOT AVAILABLE
 STAY_FIELD_ALWAYS_FILLED:   yes (workflow only enrolls contacts with the field populated) | no | UNKNOWN
 
-ANNIVERSARY_CODE:           must differ from the Email 1 code
+ANNIVERSARY_CODE:           the separate anniversary code if documented, otherwise the flow's one code
 ANNIVERSARY_DISCOUNT:
 ANNIVERSARY_MINIMUM_NIGHTS: integer, or NONE
 CODE_VALIDITY:              relative period, or NO EXPIRY
