@@ -44,8 +44,18 @@ const NOT_MSO_OPEN = '<!--[if !mso]><!-->'
 const NOT_MSO_CLOSE = '<!--<![endif]-->'
 const FONT_LOADER = /<link\b[^>]*(?:fonts\.googleapis|rel=["']stylesheet["'])[^>]*>|<style>[^<]*@font-face[\s\S]*?<\/style>/gi
 
+/* Alt text is plain text. A bolded CTA ("Use Code **WELCOME100**") reached the
+   button image's alt as <strong> tags: shown literally when images are off, and
+   its ">" cut the Outlook check's tag scan short so it reported a missing width. */
+export function cleanAlts(html) {
+  return String(html).replace(/\salt="([^"]*)"/g, (m, v) =>
+    /[<>*]/.test(v) ? ` alt="${v.replace(/<[^>]*>/g, '').replace(/\*\*/g, '').replace(/[<>]/g, '')}"` : m)
+}
+
 export function outlookHarden(html) {
-  if (!html || html.includes('<!--outlook-hardened-->')) return html
+  if (!html) return html
+  html = cleanAlts(html)
+  if (html.includes('<!--outlook-hardened-->')) return html
   let out = String(html)
   out = out.replace(/<html(?![^>]*xmlns:o)([^>]*)>/i, `<html$1${MSO_NS}>`)
   out = out.replace(/<head>/i, `<head>${MSO_HEAD}<!--outlook-hardened-->`)

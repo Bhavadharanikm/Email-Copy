@@ -10,7 +10,7 @@
  * Returns [] when the HTML is clean, otherwise short sentences for the UI.
  */
 
-const IMG       = /<img\b[^>]*>/gi
+const IMG       = /<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi
 const MSO_OPEN  = '<!--[if !mso]><!-- -->'
 
 function attr(tag, name) {
