@@ -42,9 +42,15 @@ export default function RBApprove() {
   const info = rbEmail(email.email)
   const templateLabel = `Repeat Booking Email ${email.email} - ${info?.name || ''}`.trim()
 
-  const saveToDb = () => rbSaveEmail({
+  /* Saves to rb_emails and to the HGM Portal's email_rb_emails. `extra` carries
+     what Approve has just set (status, GHL template, push time) before the
+     store's copy of the email catches up. */
+  const saveToDb = (extra = {}) => rbSaveEmail({
     clientName: client.name, locationId: client.locationId,
+    folderUrl: client.folderUrl || '', folderId: client.folderId || '',
     emailNumber: email.email, renderedHtml: email.renderedHtml,
+    email: { ...email, templateId: email.templateId ?? info?.templateId ?? null, ...extra },
+    status: extra.status || email.status || 'ready',
   })
 
   async function handleSaveDb() {
@@ -82,7 +88,10 @@ export default function RBApprove() {
         pushMarks: { ...(email.pushMarks || {}), ghlAt: pushedAt, ghlSig: sig, dbAt: pushedAt, dbSig: sig },
       })
       let dbSaved = false
-      try { await saveToDb(); dbSaved = true } catch (dbe) {
+      try {
+        await saveToDb({ status: 'pushed', ghlTemplateId: result.templateId || email.ghlTemplateId || null, pushedAt })
+        dbSaved = true
+      } catch (dbe) {
         console.warn('[RBApprove] GHL push succeeded but the database save did not:', dbe.message)
       }
       let chatSent = false

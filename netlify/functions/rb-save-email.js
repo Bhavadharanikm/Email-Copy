@@ -10,8 +10,13 @@
  * Written as the signed-in person, with their own Google session token and the
  * project's anon key, so the table's own rule (signed-in @hiddengem.media
  * accounts only) decides, and no service key is needed.
+ *
+ * The same email is then written to the HGM Portal (email_rb_clients +
+ * email_rb_emails, see _rbPortal.js) so the portal can show it. Body may carry
+ * { email, status, folderUrl, folderId } for those rows.
  */
 import { withAuth } from './_auth.js'
+import { savePortalEmail } from './_rbPortal.js'
 
 const AUTH_URL = (process.env.AUTH_SUPABASE_URL || '').replace(/\/+$/, '')
 const ANON_KEY = process.env.AUTH_SUPABASE_ANON_KEY || ''
@@ -70,7 +75,11 @@ const rawHandler = async (event) => {
     if (!res.ok) throw new Error(`Database save failed (${res.status}): ${text.slice(0, 200)}`)
     const saved = JSON.parse(text)?.[0]
     if (!saved?.id) throw new Error('The database did not confirm the save. Check that you are signed in with your @hiddengem.media account.')
-    return json(200, { id: saved.id, action: existing?.[0] ? 'updated' : 'saved' })
+    const portalId = await savePortalEmail({
+      clientName, locationId: body.locationId || '', folderUrl: body.folderUrl, folderId: body.folderId,
+      emailNumber, renderedHtml, email: body.email, status: body.status,
+    })
+    return json(200, { id: saved.id, portalId, action: existing?.[0] ? 'updated' : 'saved' })
   } catch (err) {
     console.error('[rb-save-email]', err.message)
     return json(500, { error: err.message })

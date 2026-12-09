@@ -2,7 +2,7 @@
  * /.netlify/functions/rb-data — the Repeat Booking flow's shared data.
  *
  *   GET                                   → { clients: [...], emails: [...] }
- *   POST { kind: 'client', client }       → { ok: true }   upserts rb_clients
+ *   POST { kind: 'client', client }       → { ok: true }   upserts rb_clients (and email_rb_clients on the HGM Portal)
  *   POST { kind: 'email', clientName,
  *          locationId, email }            → { ok: true }   upserts rb_emails.state
  *
@@ -17,6 +17,7 @@
  * accounts only) decides, and no service key is needed.
  */
 import { withAuth } from './_auth.js'
+import { savePortalClient } from './_rbPortal.js'
 
 const AUTH_URL = (process.env.AUTH_SUPABASE_URL || '').replace(/\/+$/, '')
 const ANON_KEY = process.env.AUTH_SUPABASE_ANON_KEY || ''
@@ -82,6 +83,10 @@ const rawHandler = async (event) => {
         updated_by: who, updated_at: new Date().toISOString(),
       })
       if (!saved?.[0]) throw new Error('The database did not confirm the save. Check that you are signed in with your @hiddengem.media account.')
+      /* The HGM Portal lists the client as soon as it is added here. A portal
+         failure is logged, not returned: the studio's own save went through. */
+      try { await savePortalClient({ name, locationId, folderUrl: c.folderUrl, folderId: c.folderId }) }
+      catch (pe) { console.warn('[rb-data] HGM Portal client save failed:', pe.message) }
       return json(200, { ok: true })
     }
 
