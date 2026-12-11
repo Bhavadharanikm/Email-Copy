@@ -11,7 +11,7 @@
  *      pick or V1, step 2), saves it to weekly_emails with a fresh code, logs
  *      the variations to the copy sheet as the button does, and marks the row
  *      saved with email_code, email_url and email_id. A row still writing after
- *      10 minutes is marked failed.
+ *      4 minutes is marked failed.
  *   2. Starts. It claims queued rows, at most MAX_WRITING writing at once so
  *      n8n is never flooded, and fires the same n8n copy workflow as the Generate
  *      button (_copyStart.js), storing the job id on the row.
@@ -29,8 +29,10 @@ import { boardDb, boardDbMode } from './_boardDb.js'
 import { startCopyJob, fetchBrandData } from './_copyStart.js'
 import { logVariations } from './log-to-sheets.js'
 
-const MAX_WRITING  = 3
-const TIMEOUT_MS   = 10 * 60 * 1000
+/* n8n runs jobs in parallel; the cap only stops one click from firing all
+   ~40 clients at once. 4 minutes is the longest a job may take (Pooja, Dec 11). */
+const MAX_WRITING  = 10
+const TIMEOUT_MS   = 4 * 60 * 1000
 const NO_JOB_MS    = 2 * 60 * 1000          // claimed but n8n never started
 const STUDIO_URL   = (process.env.STUDIO_URL || 'https://hiddengemmedia-email-copystudio-alpha.vercel.app').replace(/\/+$/, '')
 
@@ -127,7 +129,7 @@ async function finish(row) {
   const job = await copyJob(jobId)
   if (job?.status === 'error') { await boardDb.markFailed(row.id, `n8n: ${job.error || 'the copy workflow failed'}`); return 'failed' }
   if (job?.status !== 'done') {
-    if (age > TIMEOUT_MS) { await boardDb.markFailed(row.id, 'n8n did not return copy within 10 minutes'); return 'failed' }
+    if (age > TIMEOUT_MS) { await boardDb.markFailed(row.id, 'n8n did not return copy within 4 minutes'); return 'failed' }
     return 'waiting'
   }
 
