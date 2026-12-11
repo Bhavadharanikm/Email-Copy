@@ -86,6 +86,14 @@ function buildRow(clientName, locationId, variationLabel, copy) {
 }
 
 // ── Handler ──────────────────────────────────────────────────────────────────
+/* All three variations, as the Generate button logs them. For the Admin
+   board's pickup, which has no browser to call this endpoint from. */
+export async function logVariations({ clientName, locationId, variations }) {
+  if (!process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || !Array.isArray(variations) || !variations.length) return
+  const accessToken = await getAccessToken()
+  await appendRows(accessToken, variations.map((v, i) => buildRow(clientName, locationId, `Variation ${i + 1}`, v)))
+}
+
 const rawHandler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: 'Method Not Allowed' }

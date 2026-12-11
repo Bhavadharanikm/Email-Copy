@@ -1,10 +1,13 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import NewCampaign from './pages/NewCampaign'
 import ReviewCampaign from './pages/ReviewCampaign'
 import ContentCalendar from './pages/ContentCalendar'
 import SavedEmails from './pages/SavedEmails'
+import OpenSavedEmail from './pages/OpenSavedEmail'
+import { rememberReturnTo, readReturnTo, clearReturnTo } from './lib/returnTo'
 import WFClients      from './welcome-flow/pages/WFClients'
 import WFClientDetail from './welcome-flow/pages/WFClientDetail'
 import WFBrief        from './welcome-flow/pages/WFBrief'
@@ -25,7 +28,16 @@ import { useAuth } from './context/AuthContext'
 
 function PrivateRoute({ children }) {
   const { user } = useAuth()
+  const location = useLocation()
+  if (!user) rememberReturnTo(location.pathname + location.search)
   return user ? children : <Navigate to="/login" replace />
+}
+
+/* Signed in: go back to the page that sent the visitor to /login, if any. */
+function AfterSignIn() {
+  const [to] = useState(readReturnTo)
+  useEffect(() => { clearReturnTo() }, [])
+  return <Navigate to={to} replace />
 }
 
 export default function App() {
@@ -33,11 +45,12 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+      <Route path="/login" element={user ? <AfterSignIn /> : <Login />} />
       <Route element={<PrivateRoute><Layout /></PrivateRoute>}>
         <Route index element={<Dashboard />} />
         <Route path="campaign/new" element={<NewCampaign />} />
         <Route path="campaign/saved" element={<SavedEmails />} />
+        <Route path="campaign/saved/:code" element={<OpenSavedEmail />} />
         <Route path="campaign/:id/review" element={<ReviewCampaign />} />
         <Route path="calendar" element={<ContentCalendar />} />
         <Route path="welcome-flow" element={<WFClients />} />
