@@ -6,12 +6,13 @@
  * is sent; fetch-ghl-images and upload-logo resolve the GHL key server side.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useRepeatBookingStore } from '../store/repeatBookingStore'
-import { useWfTheme, WfCard, WfButton, WfStepNav } from '../../welcome-flow/components/wfUi'
+import { useWfTheme, WfStepNav } from '../../welcome-flow/components/wfUi'
 import { rbImageSlots, RB_IMAGE_POSITIONS } from '../rbImageSlots'
 import { fetchGhlImages, uploadLogo, analyzeImageFocal } from '../../lib/api'
+import SlotImagePicker from '../../components/SlotImagePicker'
 import { useRbEmail, rbPath, RBMissing } from '../components/rbShared'
 
 export default function RBImages() {
@@ -25,6 +26,7 @@ export default function RBImages() {
 
   const [folders, setFolders] = useState([])
   const [images,  setImages]  = useState([])
+  const [generated, setGenerated] = useState([])
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState(null)
   const [folderStack, setFolderStack] = useState([])
@@ -35,7 +37,6 @@ export default function RBImages() {
   const [logoUploading, setLogoUploading] = useState(false)
   const [logoMsg, setLogoMsg]             = useState('')
   const [logoStatus, setLogoStatus]       = useState('')
-  const logoInputRef = useRef(null)
 
   const locationId = client?.locationId
 
@@ -51,7 +52,7 @@ export default function RBImages() {
     if (!locationId) { setError('This client has no GHL location.'); setLoading(false); return }
     setError(null); setLoading(true)
     fetchGhlImages({ locationId, folderId: activeFolder?.id })
-      .then(d => { setFolders(d.folders || []); setImages(d.images || []) })
+      .then(d => { setFolders(d.folders || []); setImages(d.images || []); setGenerated(d.generated || []) })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false))
   }, [locationId, activeFolder?.id])
@@ -105,11 +106,9 @@ export default function RBImages() {
       setLogoStatus('error'); setLogoMsg(err.message || 'Upload failed')
     } finally {
       setLogoUploading(false)
-      if (logoInputRef.current) logoInputRef.current.value = ''
     }
   }
 
-  const filledCount = positions.filter(i => slots[i]).length
   const firstSlot   = slotList[0]
 
   return (
@@ -123,133 +122,15 @@ export default function RBImages() {
         onNext={() => navigate(rbPath(clientId, emailId, 'preview'))}
       />
 
-      <div style={{ textAlign: 'center', marginBottom: 24 }}>
-        <h1 style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.02em', margin: 0, color: t.text }}>Pick Your Images</h1>
-        <p style={{ fontSize: 13, color: t.muted, margin: '7px 0 0' }}>
-          {filledCount} of {slotList.length} slots filled. Click an image to place it in the next empty slot.
-        </p>
-      </div>
-
-      <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        <div style={{ width: 236, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 11 }}>
-          <WfCard style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ padding: '9px 13px', borderBottom: `1px solid ${t.border}` }}>
-              <div style={{ fontSize: 10.5, fontWeight: 700, color: t.faint, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Client Logo</div>
-            </div>
-            <div style={{ padding: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 9 }}>
-              {logoUrl ? (
-                <div style={{ width: '100%', height: 74, background: '#1a1a1a', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 10 }}>
-                  <img src={logoUrl} alt="Logo" style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }} />
-                </div>
-              ) : (
-                <div style={{ width: '100%', height: 74, borderRadius: 8, border: `1.5px dashed ${t.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <span style={{ fontSize: 11.5, color: t.faint }}>No logo yet</span>
-                </div>
-              )}
-              <WfButton variant="ghost" disabled={logoUploading} onClick={() => logoInputRef.current?.click()}
-                style={{ width: '100%', justifyContent: 'center', padding: '7px 0', fontSize: 12 }}>
-                {logoUploading ? 'Uploading…' : logoUrl ? '↑ Replace' : '↑ Upload Logo'}
-              </WfButton>
-              {logoStatus === 'success' && <span style={{ fontSize: 11, color: '#16a34a' }}>✓ {logoMsg}</span>}
-              {logoStatus === 'error'   && <span style={{ fontSize: 11, color: '#dc2626' }}>⚠ {logoMsg}</span>}
-            </div>
-            <input ref={logoInputRef} type="file" style={{ display: 'none' }}
-              accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={handleLogoUpload} />
-          </WfCard>
-
-          {slotList.map((slot, n) => {
-            const i = slot.index
-            const filled = slots[i]
-            return (
-              <div key={slot.index} style={{ borderRadius: 14, overflow: 'hidden', border: `2px ${filled ? 'solid' : 'dashed'} ${filled ? t.accent : t.border}` }}>
-                {filled ? (
-                  <div style={{ position: 'relative' }}>
-                    <img src={filled.thumbnailUrl || filled.url} alt={filled.name} style={{ width: '100%', height: 96, objectFit: 'cover', display: 'block' }} />
-                    <button onClick={() => { const next = [...slots]; next[i] = null; save(next) }} title="Remove"
-                      style={{ position: 'absolute', top: 8, left: 8, width: 25, height: 25, background: 'rgba(0,0,0,0.55)', borderRadius: '50%',
-                               border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 700, color: '#fff' }}>×</button>
-                    <div style={{ padding: '9px 12px', background: t.cardBg }}>
-                      <div style={{ fontSize: 12.5, fontWeight: 700, color: t.text }}>{slot.label}</div>
-                      <div style={{ fontSize: 11.5, color: t.muted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {filled.name?.replace(/\.[^.]+$/, '')}
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div style={{ height: 112, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                                background: t.dark ? 'rgba(255,255,255,0.02)' : '#f9fafb' }}>
-                    <div style={{ width: 32, height: 32, borderRadius: '50%', border: `2px dashed ${t.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
-                      <span style={{ fontSize: 13, fontWeight: 700, color: t.faint }}>{n + 1}</span>
-                    </div>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: t.muted }}>
-                      {slot.label}{slot.optional && <span style={{ fontWeight: 400, color: t.faint }}> · optional</span>}
-                    </div>
-                    <div style={{ fontSize: 11, color: t.faint, marginTop: 3, textAlign: 'center', padding: '0 10px' }}>{slot.desc}</div>
-                  </div>
-                )}
-              </div>
-            )
-          })}
-        </div>
-
-        <div style={{ flex: 1, minWidth: 320 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
-            <button type="button" onClick={() => setFolderStack([])}
-              style={{ fontSize: 11.5, fontWeight: folderStack.length === 0 ? 700 : 500, color: folderStack.length === 0 ? t.text : t.muted,
-                       background: 'none', border: 'none', padding: 0, cursor: folderStack.length === 0 ? 'default' : 'pointer',
-                       fontFamily: 'Inter, sans-serif', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Media Library</button>
-            {folderStack.map((f, i) => (
-              <span key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ fontSize: 12, color: t.faint }}>›</span>
-                <button type="button" onClick={() => setFolderStack(folderStack.slice(0, i + 1))}
-                  style={{ fontSize: 12.5, fontWeight: i === folderStack.length - 1 ? 700 : 500, color: i === folderStack.length - 1 ? t.text : t.muted,
-                           background: 'none', border: 'none', padding: 0, cursor: i === folderStack.length - 1 ? 'default' : 'pointer', fontFamily: 'Inter, sans-serif' }}>{f.name}</button>
-              </span>
-            ))}
-            {folderStack.length > 0 && (
-              <WfButton variant="ghost" onClick={() => setFolderStack(s => s.slice(0, -1))} style={{ marginLeft: 'auto', padding: '4px 10px', fontSize: 11.5 }}>← Back</WfButton>
-            )}
-          </div>
-
-          {folders.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
-              {folders.map(f => (
-                <button key={f.id} type="button" onClick={() => setFolderStack(s => [...s, f])}
-                  style={{ fontSize: 12, fontWeight: 600, padding: '5px 12px', borderRadius: 20, cursor: 'pointer', border: `1px solid ${t.border}`,
-                           background: t.dark ? 'rgba(255,255,255,0.06)' : '#f3f4f6', color: t.text, fontFamily: 'Inter, sans-serif' }}>📁 {f.name}</button>
-              ))}
-            </div>
-          )}
-
-          {error ? (
-            <WfCard style={{ padding: 28, textAlign: 'center' }}><div style={{ fontSize: 13, color: '#dc2626' }}>{error}</div></WfCard>
-          ) : loading ? (
-            <WfCard style={{ padding: 28, textAlign: 'center' }}><div style={{ fontSize: 13, color: t.muted }}>Loading images from the GHL media library…</div></WfCard>
-          ) : images.length === 0 ? (
-            <WfCard style={{ padding: 28, textAlign: 'center' }}><div style={{ fontSize: 13, color: t.muted }}>No images in this folder.</div></WfCard>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(116px,1fr))', gap: 9 }}>
-              {images.map(img => {
-                const n  = positions.findIndex(i => slots[i]?.id === img.id)
-                const on = n !== -1
-                const full = !on && positions.every(i => slots[i])
-                return (
-                  <button key={img.id} type="button" onClick={() => handleImageClick(img)} disabled={full}
-                    title={full ? 'All slots are full, remove one first' : img.name}
-                    style={{ position: 'relative', padding: 0, borderRadius: 10, overflow: 'hidden', border: `2px solid ${on ? t.accent : t.border}`,
-                             background: 'none', cursor: full ? 'not-allowed' : 'pointer', opacity: full ? 0.4 : 1, aspectRatio: '1 / 1' }}>
-                    <img src={img.thumbnailUrl || img.url} alt={img.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    {on && (
-                      <span style={{ position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: '50%', background: t.accent, color: t.onAccent,
-                                     fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{n + 1}</span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      </div>
+      <SlotImagePicker
+        underStepNav
+        slotList={slotList} slots={slots}
+        onPick={handleImageClick}
+        onRemove={(i) => { const next = [...slots]; next[i] = null; save(next) }}
+        logoUrl={logoUrl} logoUploading={logoUploading} logoMsg={logoMsg} logoStatus={logoStatus} onLogoFile={handleLogoUpload}
+        folders={folders} images={images} generated={generated} loading={loading} error={error}
+        folderStack={folderStack} setFolderStack={setFolderStack}
+      />
     </div>
   )
 }

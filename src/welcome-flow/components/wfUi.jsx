@@ -174,7 +174,7 @@ export function WfStepNav({ backLabel = 'Back', onBack, nextLabel, onNext, nextD
   const chip = step ? `${emailName ? emailName + ' · ' : ''}Step ${step} of ${totalSteps}` : ''
   return (
     <div style={{
-      position: 'sticky', top: 0, zIndex: 20,
+      position: 'sticky', top: 'var(--hgm-nav-h)', zIndex: 20,
       width: '100vw', marginLeft: 'calc(50% - 50vw)', marginBottom: 18,
       background: t.dark ? 'rgba(11, 18, 32, 0.88)' : 'rgba(246, 248, 251, 0.88)',
       backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',

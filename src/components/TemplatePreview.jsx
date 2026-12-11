@@ -53,6 +53,7 @@ import { rbImageSlots } from '../repeat-booking/rbImageSlots'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { recommendTemplate, analyzeImageFocal, htmlToImage, fetchFooterData, sendTestEmail } from '../lib/api'
+import { IconLoader2, IconPhotoSpark, IconZoomOut, IconZoomIn, IconArrowLeft, IconArrowRight, IconArrowUp, IconArrowDown, IconArrowsVertical, IconArrowsHorizontal, IconMinus, IconPlus, IconChevronDown } from '@tabler/icons-react'
 import { applyBrandFonts } from '../lib/brandFonts'
 import { hideFromOutlook, outlookHarden } from '../lib/outlookSafe'
 
@@ -4429,6 +4430,102 @@ function buildTemplateRB3({ client, copy, images, footerData, isHeroGenerated = 
 }
 
 /* ─────────────────────────── registry ──────────────────────────────────── */
+
+/* ── Adjust design panel controls (Dec 2026) ──────────────────────────────
+   Every slider says what it moves and shows which way at its two ends.
+   Photos: raising "Left" slides the photo right and "Top" slides it down
+   (wfCrop / weeklyCrop). The headline's "Left" is its side margin, and its
+   "Top" is spacing that some layouts measure from the bottom, so those get
+   two-way icons rather than a direction. */
+function edMeta(section, name) {
+  const photo = section === 'image' || /^sub\d$/.test(section)
+  if (photo) {
+    if (name === 'Zoom') return { label: 'Zoom', start: IconZoomOut, end: IconZoomIn }
+    if (name === 'Left') return { label: 'Move left or right', start: IconArrowLeft, end: IconArrowRight }
+    if (name === 'Top')  return { label: 'Move up or down', start: IconArrowUp, end: IconArrowDown }
+  }
+  if (section === 'headline') {
+    if (name === 'Size') return { label: 'Text size', start: IconMinus, end: IconPlus }
+    if (name === 'Top')  return { label: 'Vertical spacing', start: IconArrowsVertical, end: IconArrowsVertical }
+    if (name === 'Left') return { label: 'Side margin', hint: 'Higher makes the headline narrower', start: IconArrowsHorizontal, end: IconArrowsHorizontal }
+  }
+  if (section === 'logo') {
+    if (name === 'Size')  return { label: 'Size', start: IconMinus, end: IconPlus }
+    if (name === 'Top')   return { label: 'Distance from the top', start: IconArrowUp, end: IconArrowDown }
+    if (name === 'Right') return { label: 'Distance from the right', start: IconArrowsHorizontal, end: IconArrowsHorizontal }
+  }
+  return { label: name }
+}
+
+function EdSlider({ ctrl, label, hint, start: Start, end: End }) {
+  const shown = ctrl.toDisplay ? ctrl.toDisplay(ctrl.val) : ctrl.val
+  return (
+    <div className="ed-ctrl">
+      <div className="ed-ctrl-top">
+        <span className="ed-ctrl-label">{label}</span>
+        <span className="ed-ctrl-val">{shown}{ctrl.unit === 'x' ? '×' : ''}</span>
+      </div>
+      <div className="ed-ctrl-row">
+        {Start && <Start size={16} stroke={2} aria-hidden="true" />}
+        <input type="range" min={ctrl.min} max={ctrl.max} step={ctrl.step} value={ctrl.val}
+          aria-label={label} onChange={e => ctrl.set(Number(e.target.value))} />
+        {End && <End size={16} stroke={2} aria-hidden="true" />}
+      </div>
+      {hint && <div className="ed-ctrl-hint">{hint}</div>}
+    </div>
+  )
+}
+
+function EdChoice({ label, value, onChange, options }) {
+  return (
+    <div className="ed-ctrl">
+      <div className="ed-ctrl-top"><span className="ed-ctrl-label">{label}</span></div>
+      <div className="ed-choice" role="radiogroup" aria-label={label}>
+        {options.map(o => (
+          <button key={o.key} type="button" role="radio" aria-checked={value === o.key}
+            className={value === o.key ? 'ed-choice-on' : ''} onClick={() => onChange(o.key)}>
+            {o.swatch && <span className="ed-swatch" style={{ background: o.swatch }} />}{o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function EdSwitch({ label, hint, on, onChange }) {
+  return (
+    <div className="ed-ctrl">
+      <label className="ed-switch-row">
+        <span>
+          <span className="ed-ctrl-label">{label}</span>
+          {hint && <span className="ed-ctrl-hint" style={{ display: 'block' }}>{hint}</span>}
+        </span>
+        <button type="button" role="switch" aria-checked={on} className={`ed-switch${on ? ' ed-switch-on' : ''}`} onClick={() => onChange(!on)}>
+          <span />
+        </button>
+      </label>
+    </div>
+  )
+}
+
+function EdSection({ title, icon, open, onToggle, children }) {
+  return (
+    <div className="ed-section">
+      <button type="button" className={`ed-section-head${open ? ' ed-open' : ''}`} onClick={onToggle} aria-expanded={open}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{icon}{title}</span>
+        <IconChevronDown size={16} stroke={2} className="ed-chev" aria-hidden="true" />
+      </button>
+      {open && <div className="ed-body">{children}</div>}
+    </div>
+  )
+}
+
+const TINTS = [
+  { key: 'original', label: 'Original' },
+  { key: 'white',    label: 'White', swatch: '#ffffff' },
+  { key: 'black',    label: 'Black', swatch: '#181d27' },
+]
+
 const TEMPLATES = [
   { id:17, label:'✅ Week 2', build:buildTemplateWeek2v2 },
   { id:16, label:'✅ Week 3',  build:buildTemplateWeek3v2 },
@@ -4455,6 +4552,16 @@ const TEMPLATES = [
   { id:20, label:'🧪 Test',   build:buildTemplateTest,  adminOnly:true },
 ]
 
+/* The weekly layouts in week order (2, 3, 4 … 9), whatever order they sit in
+   above. Both the tab row and the remembered tab use this one list, so the
+   saved choice (kept by template id) still opens the right layout. */
+const weekNumber = t => Number((String(t.label).match(/Week (\d+)/) || [])[1] || 99)
+function weeklyTemplateList(isAdmin) {
+  return TEMPLATES
+    .filter(t => !t.welcomeFlowOnly && !t.repeatBookingOnly && (!t.adminOnly || isAdmin))
+    .sort((a, b) => weekNumber(a) - weekNumber(b))
+}
+
 
 /* ─────────────────────────── component ─────────────────────────────────── */
 /**
@@ -4479,7 +4586,7 @@ export default function TemplatePreview({ pulseGenBtn = false, welcomeFlow = fal
   const [active, setActive]         = useState(() => {
     if (welcomeFlow) return 0
     const id = useCampaignStore.getState().previewTemplateId
-    const i  = id == null ? -1 : TEMPLATES.filter(t => !t.welcomeFlowOnly && !t.repeatBookingOnly && (!t.adminOnly || isAdmin)).findIndex(t => t.id === id)
+    const i  = id == null ? -1 : weeklyTemplateList(isAdmin).findIndex(t => t.id === id)
     return i >= 0 ? i : 0
   })
   const [zoom,   setZoom]           = useState(1)
@@ -4497,7 +4604,7 @@ export default function TemplatePreview({ pulseGenBtn = false, welcomeFlow = fal
   const wfForWeek   = templateId ? TEMPLATES.filter(t => t.id === templateId && (t.welcomeFlowOnly || t.repeatBookingOnly)) : []
   const visibleTemplates = welcomeFlow
     ? (wfForWeek.length ? wfForWeek : wfTemplates)
-    : TEMPLATES.filter(t => !t.welcomeFlowOnly && !t.repeatBookingOnly && (!t.adminOnly || isAdmin))
+    : weeklyTemplateList(isAdmin)
 
   /* Welcome Flow fixes the template when the week is picked on the brief, so
      open on that one rather than on whatever happens to be first. Without this
@@ -6674,79 +6781,315 @@ ${useLoraFont ? '<link href="https://fonts.googleapis.com/css2?family=Lora:wght@
   const isHeroHeader = visibleTemplates[active]?.label === 'Hero Header'
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 860, margin: '0 auto' }}>
+    <div className={isEditable ? `tp-layout${editorOpen ? '' : ' tp-layout-closed'}` : 'tp-layout tp-layout-solo'}>
+      {/* ── Editor: its own sticky column left of the preview (it used to float over the page) ── */}
+      {isEditable && (
+        <>
+        {/* Collapsed: small floating toggle button */}
+        {!editorOpen && (
+          <button onClick={() => setEditorOpen(true)} title="Adjust design" aria-label="Show adjust design" className="tp-editor" style={{
+            width: 40, height: 40, borderRadius: 8, border: '1px solid var(--hgm-border-strong)',
+            background: dark ? '#1e1e1e' : '#fff',
+            boxShadow: dark ? '0 4px 16px rgba(0,0,0,0.5)' : '0 4px 16px rgba(0,0,0,0.12)',
+            cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--hgm-brand)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+            </svg>
+          </button>
+        )}
 
-      {/* Template switcher — hidden when there is nothing to switch between */}
-      <div style={{ display: visibleTemplates.length > 1 ? 'flex' : 'none', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: dark ? 'rgba(255,255,255,0.28)' : '#a0a6b1', marginRight: 4 }}>
-          Layout:
-        </span>
-        {visibleTemplates.map((t, i) => {
-          const sel = active === i
-          return (
-            <button
-              key={t.id}
-              onClick={() => { setActive(i); setMobileView(false); }}
-              style={{
-                padding: '6px 14px', borderRadius: 8, fontSize: 12, fontWeight: 600,
-                fontFamily: 'Inter, sans-serif', cursor: 'pointer', transition: 'all 0.15s',
-                background: sel ? accent : (dark ? 'rgba(255,255,255,0.05)' : '#fff'),
-                color: sel ? (dark ? '#111827' : '#fff') : (dark ? 'rgba(255,255,255,0.55)' : '#6b7280'),
-                border: `1.5px solid ${sel ? accent : (dark ? 'rgba(255,255,255,0.1)' : '#e2e4e7')}`,
-                boxShadow: sel ? `0 2px 10px ${dark ? 'rgba(245,158,11,0.25)' : 'rgba(59,130,246,0.2)'}` : 'none',
-              }}
-            >
-              {t.label}
+        {/* Expanded panel */}
+        {editorOpen && (
+        <div className="tp-editor" style={{
+          /* Its top sits 280px down, so it gets the height left below that (plus a
+             20px margin): a taller cap pushed the last sections off the screen,
+             out of reach of the panel's own scroll (Repeat Booking 2 and 3). */
+          maxHeight: 'calc(100vh - 105px)',
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          background: dark ? '#1e1e1e' : '#ffffff',
+          border: `1px solid ${dark ? 'rgba(255,255,255,0.07)' : '#e8eaed'}`,
+          borderRadius: 12,
+          boxShadow: 'var(--hgm-shadow-xs)',
+          fontFamily: "'Inter', system-ui, sans-serif",
+        }}>
+          {/* Panel header */}
+          <div style={{
+            padding: '12px 16px 10px',
+            borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.07)' : '#f0f1f3'}`,
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--hgm-brand)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+              </svg>
+              <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--hgm-text)' }}>
+                Adjust design
+              </span>
+            </div>
+            {/* Collapse button */}
+            <button onClick={() => setEditorOpen(false)} title="Hide panel" style={{
+              background: 'none', border: 'none', cursor: 'pointer', padding: 2,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: dark ? 'rgba(255,255,255,0.3)' : '#9ca3af',
+              borderRadius: 4,
+            }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
             </button>
-          )
-        })}
-      </div>
+          </div>
+
+          <div style={{ padding: '10px 16px 16px', display: 'flex', flexDirection: 'column', gap: 0 }}>
+
+          {/* Section builder */}
+          {[
+            {
+              icon: (
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+                </svg>
+              ),
+              key: 'image', label: 'Image', color: '#2563eb', bg: dark ? 'rgba(37,99,235,0.15)' : '#eff6ff',
+              controls: [
+                { name: 'Left', min: -200, max: 200, step: 4, val: heroX,     set: setHeroX,     unit: 'px' },
+                { name: 'Top', min: -200, max: 200, step: 4, val: heroY,     set: setHeroY,     unit: 'px' },
+                { name: 'Zoom',  min: 1,    max: 2.5, step: 0.05, val: heroScale, set: setHeroScale, unit: 'x', toDisplay: v => v.toFixed(2) },
+              ]
+            },
+            {
+              icon: (
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>
+                </svg>
+              ),
+              key: 'headline', label: 'Headline', color: '#059669', bg: dark ? 'rgba(5,150,105,0.15)' : '#ecfdf5',
+              controls: [
+                { name: 'Size',  min: 18, max: 56,  step: 1, val: textSize, set: setTextSize, unit: 'px' },
+                /* Email 3 WF places its headline 210px below the logo plus this value,
+                   so its range reaches below zero: at -200 the headline sits just
+                   under the logo. Every other template keeps 10-500. */
+                { name: 'Top',   min: (tpl?.id === 33 || tpl?.id === 43) ? -200 : 10, max: 500, step: 4, val: textTop,  set: setTextTop,  unit: 'px' },
+                { name: 'Left',  min: 0,  max: 580, step: 4, val: textLeft, set: setTextLeft, unit: 'px' },
+              ]
+            },
+          ].map((section, si) => (
+            <div key={section.label} style={{ marginBottom: 4 }}>
+              {/* Section pill — clickable accordion toggle */}
+              <div onClick={() => setEditorSection(s => s === section.key ? null : section.key)}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  background: editorSection === section.key ? 'var(--hgm-brand-50)' : 'var(--hgm-surface)',
+                  color: editorSection === section.key ? 'var(--hgm-brand)' : 'var(--hgm-text-2)',
+                  borderRadius: 8, padding: '8px 10px',
+                  fontSize: 13, fontWeight: 600, marginBottom: editorSection === section.key ? 10 : 0,
+                  marginTop: si === 0 ? 0 : 4,
+                  cursor: 'pointer', userSelect: 'none',
+                  border: `1px solid ${editorSection === section.key ? '#B2DDFF' : 'var(--hgm-border)'}`,
+                  transition: 'all 0.15s',
+                }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{section.icon} {section.label}</span>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"
+                  style={{ transform: editorSection === section.key ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </div>
+              {editorSection === section.key && <div className="ed-body">{section.controls.map(ctrl => <EdSlider key={ctrl.name} ctrl={ctrl} {...edMeta(section.key, ctrl.name)} />)}</div>}
+            </div>
+          ))}
+
+          {/* Logo, then the footer logo as its own section */}
+          <EdSection title="Logo" open={editorSection === 'logo'} onToggle={() => setEditorSection(sec => sec === 'logo' ? null : 'logo')}
+            icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg>}>
+            {[
+              { name: 'Size',  min: 20, max: 160, step: 2, val: logoSize,  set: setLogoSize,  unit: 'px' },
+              { name: 'Top',   min: 0,  max: 60,  step: 2, val: logoTop,   set: setLogoTop,   unit: 'px' },
+              ...(tpl?.id !== 18 && tpl?.id !== 19 ? [{ name: 'Right', min: 0, max: 580, step: 4, val: logoRight, set: setLogoRight, unit: 'px' }] : []),
+            ].map(ctrl => <EdSlider key={ctrl.name} ctrl={ctrl} {...edMeta('logo', ctrl.name)} />)}
+            <EdChoice label="Colour" value={logoColor} onChange={setLogoColor} options={TINTS} />
+          </EdSection>
+
+          <EdSection title="Footer logo" open={editorSection === 'footer'} onToggle={() => setEditorSection(sec => sec === 'footer' ? null : 'footer')}
+            icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18"/></svg>}>
+            <EdSlider ctrl={{ min: 16, max: 100, step: 2, val: footerLogoSize, set: setFooterLogoSize, unit: 'px' }} label="Size" start={IconMinus} end={IconPlus} />
+            <EdChoice label="Colour" value={footerLogoColor} onChange={setFooterLogoColor} options={TINTS} />
+            <EdSwitch label="White box behind the logo" hint="For logos that disappear on the footer colour" on={!!footerLogoBox} onChange={setFooterLogoBox} />
+          </EdSection>
+
+          {/* Sub-image adjusters — shown for templates that have sub-images. A welcome
+              flow email lists exactly the photos it has, named as the image picker
+              names them, from the same list; the weekly templates keep theirs. */}
+          {[10, 11, 13, 16, 17, 18, 24, 25, 31, 32, 33, 34, 35, 36, 37, 38, 39, 41, 42, 43].includes(tpl?.id) && ((tpl?.id >= 31 && tpl?.id <= 43)
+            ? (tpl.id >= 41 ? rbImageSlots(tpl.id - 40, generatedCopy) : wfImageSlots(tpl.id - 30, generatedCopy)).filter(sl => sl.index > 0).map(sl => {
+                const [color, darkBg, lightBg] = ({
+                  1: ['#7c3aed', 'rgba(124,58,237,0.15)', '#f5f3ff'], 2: ['#db2777', 'rgba(219,39,119,0.15)', '#fdf2f8'],
+                  3: ['#ea580c', 'rgba(234,88,12,0.15)', '#fff7ed'],  4: ['#0891b2', 'rgba(8,145,178,0.15)', '#ecfeff'],
+                  5: ['#16a34a', 'rgba(22,163,74,0.15)', '#f0fdf4'],  6: ['#ca8a04', 'rgba(202,138,4,0.15)', '#fefce8'],
+                  7: ['#4f46e5', 'rgba(79,70,229,0.15)', '#eef2ff'],
+                })[sl.index]
+                const [x, setX, y, setY, sc, setSc] = ({
+                  1: [img1X, setImg1X, img1Y, setImg1Y, img1Scale, setImg1Scale],
+                  2: [img2X, setImg2X, img2Y, setImg2Y, img2Scale, setImg2Scale],
+                  3: [img3X, setImg3X, img3Y, setImg3Y, img3Scale, setImg3Scale],
+                  4: [img4X, setImg4X, img4Y, setImg4Y, img4Scale, setImg4Scale],
+                  5: [img5X, setImg5X, img5Y, setImg5Y, img5Scale, setImg5Scale],
+                  6: [img6X, setImg6X, img6Y, setImg6Y, img6Scale, setImg6Scale],
+                  7: [img7X, setImg7X, img7Y, setImg7Y, img7Scale, setImg7Scale],
+                })[sl.index]
+                return { key: `sub${sl.index}`, label: sl.label, color, bg: dark ? darkBg : lightBg, controls: [
+                  { name: 'Left', min: -200, max: 200, step: 4, val: x,  set: setX,  unit: 'px' },
+                  { name: 'Top',  min: -200, max: 200, step: 4, val: y,  set: setY,  unit: 'px' },
+                  { name: 'Zoom', min: 1, max: 2.5, step: 0.05, val: sc, set: setSc, unit: 'x', toDisplay: v => v.toFixed(2) },
+                ] }
+              })
+            : [
+            { key: 'sub1', label: 'Sub image 1', color: '#7c3aed', bg: dark ? 'rgba(124,58,237,0.15)' : '#f5f3ff',
+              controls: [
+                { name: 'Left', min: -200, max: 200, step: 4, val: img1X,     set: setImg1X,     unit: 'px' },
+                { name: 'Top', min: -200, max: 200, step: 4, val: img1Y,     set: setImg1Y,     unit: 'px' },
+                { name: 'Zoom',  min: 1,    max: 2.5, step: 0.05, val: img1Scale, set: setImg1Scale, unit: 'x', toDisplay: v => v.toFixed(2) },
+              ]
+            },
+            { key: 'sub2', label: 'Sub image 2', color: '#db2777', bg: dark ? 'rgba(219,39,119,0.15)' : '#fdf2f8',
+              controls: [
+                { name: 'Left', min: -200, max: 200, step: 4, val: img2X,     set: setImg2X,     unit: 'px' },
+                { name: 'Top', min: -200, max: 200, step: 4, val: img2Y,     set: setImg2Y,     unit: 'px' },
+                { name: 'Zoom',  min: 1,    max: 2.5, step: 0.05, val: img2Scale, set: setImg2Scale, unit: 'x', toDisplay: v => v.toFixed(2) },
+              ]
+            },
+            ...(tpl?.id !== 19 ? [{ key: 'sub3', label: 'Sub image 3', color: '#ea580c', bg: dark ? 'rgba(234,88,12,0.15)' : '#fff7ed',
+              controls: [
+                { name: 'Left', min: -200, max: 200, step: 4, val: img3X,     set: setImg3X,     unit: 'px' },
+                { name: 'Top', min: -200, max: 200, step: 4, val: img3Y,     set: setImg3Y,     unit: 'px' },
+                { name: 'Zoom',  min: 1,    max: 2.5, step: 0.05, val: img3Scale, set: setImg3Scale, unit: 'x', toDisplay: v => v.toFixed(2) },
+              ]
+            }] : []),
+            ...([13, 23, 24, 25, 37].includes(tpl?.id) ? [{ key: 'sub4', label: 'Sub image 4', color: '#0891b2', bg: dark ? 'rgba(8,145,178,0.15)' : '#ecfeff',
+              controls: [
+                { name: 'Left', min: -200, max: 200, step: 4, val: img4X,     set: setImg4X,     unit: 'px' },
+                { name: 'Top', min: -200, max: 200, step: 4, val: img4Y,     set: setImg4Y,     unit: 'px' },
+                { name: 'Zoom',  min: 1,    max: 2.5, step: 0.05, val: img4Scale, set: setImg4Scale, unit: 'x', toDisplay: v => v.toFixed(2) },
+              ]
+            }] : []),
+          ]
+          ).map(section => (
+            <div key={section.key} style={{ marginBottom: 4 }}>
+              <div onClick={() => setEditorSection(s => s === section.key ? null : section.key)}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  background: editorSection === section.key ? 'var(--hgm-brand-50)' : 'var(--hgm-surface)',
+                  color: editorSection === section.key ? 'var(--hgm-brand)' : 'var(--hgm-text-2)',
+                  borderRadius: 8, padding: '8px 10px',
+                  fontSize: 13, fontWeight: 600, marginBottom: editorSection === section.key ? 10 : 0,
+                  marginTop: 4,
+                  cursor: 'pointer', userSelect: 'none',
+                  border: `1px solid ${editorSection === section.key ? '#B2DDFF' : 'var(--hgm-border)'}`,
+                  transition: 'all 0.15s',
+                }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+                  </svg>
+                  {section.label}
+                </span>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"
+                  style={{ transform: editorSection === section.key ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </div>
+              {editorSection === section.key && <div className="ed-body">{section.controls.map(ctrl => <EdSlider key={ctrl.name} ctrl={ctrl} {...edMeta(section.key, ctrl.name)} />)}</div>}
+            </div>
+          ))}
+
+          {/* Divider + Reset */}
+          <div style={{ height: 1, background: dark ? 'rgba(255,255,255,0.07)' : '#f0f1f3', margin: '12px 0 8px' }} />
+          <button onClick={() => {
+            setHeroScale(1); setHeroX(0); setHeroY(0); setFooterLogoColor('original'); setFooterLogoSize(56); setFooterLogoBox(false)
+            setImg1Scale(1); setImg1X(0); setImg1Y(0); setImg2Scale(1); setImg2X(0); setImg2Y(0); setImg3Scale(1); setImg3X(0); setImg3Y(0); setImg4Scale(1); setImg4X(0); setImg4Y(0); setImg5Scale(1); setImg5X(0); setImg5Y(0)
+            if (tpl?.id === 10 || tpl?.id === 17) { setTextSize(38); setTextTop(32);  setTextLeft(24);  setLogoColor('original'); setLogoTop(32); setLogoRight(200); setLogoSize(40) }
+            if (tpl?.id === 11) { setTextSize(40); setTextTop(14);  setTextLeft(52);  setLogoColor('white');    setLogoTop(40); setLogoRight(36);  setLogoSize(44) }
+            if (tpl?.id === 13) { setTextSize(52); setTextTop(32);  setTextLeft(36);  setLogoColor('white');    setLogoTop(28); setLogoRight(36);  setLogoSize(40) }
+            if (tpl?.id === 16) { setTextSize(40); setTextTop(14);  setTextLeft(52);  setLogoColor('white');    setLogoTop(40); setLogoRight(36);  setLogoSize(44) }
+            if (tpl?.id === 18 || tpl?.id === 19) { setTextSize(38); setTextTop(32);  setTextLeft(24);  setLogoColor('original'); setLogoTop(12); setLogoRight(24);  setLogoSize(40) }
+            if (tpl?.id === 24) { setTextSize(54); setTextTop(60);  setTextLeft(24);  setLogoColor('original'); setLogoTop(48); setLogoRight(200); setLogoSize(40) }
+            if (tpl?.id === 23) { setTextSize(68); setTextTop(80);  setTextLeft(64);  setLogoColor('white');    setLogoTop(28); setLogoRight(28);  setLogoSize(44) }
+            if (tpl?.id === 31 || tpl?.id === 32 || tpl?.id === 33 || tpl?.id === 35 || tpl?.id === 36) { setTextSize(44); setTextTop(34);  setTextLeft(52);  setLogoColor('original'); setLogoTop(64); setLogoRight(200); setLogoSize(44) }
+          }} style={{
+            width: '100%', padding: '7px 0', borderRadius: 8, fontSize: 11, fontWeight: 600,
+            cursor: 'pointer',
+            border: `1px solid ${dark ? 'rgba(255,255,255,0.1)' : '#e5e7eb'}`,
+            background: dark ? 'rgba(255,255,255,0.04)' : '#f9fafb',
+            color: dark ? '#9ca3af' : '#6b7280',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+            transition: 'all 0.15s',
+          }}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.02"/>
+            </svg>
+            Reset all
+          </button>
+
+          </div>
+        </div>
+        )}
+        </>
+      )}
+
+      <div className="tp-main">
+
+      {/* Layout switcher — hidden when there is nothing to switch between */}
+      {visibleTemplates.length > 1 && (
+        <div className="tp-toolbar">
+          <span className="tp-toolbar-label">Layout</span>
+          <div className="tp-seg" role="tablist" aria-label="Email layout">
+            {visibleTemplates.map((t, i) => (
+              <button key={t.id} type="button" role="tab" aria-selected={active === i}
+                className={active === i ? 'tp-seg-on' : ''}
+                onClick={() => { setActive(i); setMobileView(false); }}>
+                {String(t.label).replace(/^✅\s*/, '')}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Generate Images button — all week templates */}
       {isWeekTemplate && allowGenerate && (
         <>
         <style>{`
           @keyframes hb-pulse {
-            0%   { transform: scale(1); }
-            25%  { transform: scale(1.12); box-shadow: 0 4px 20px rgba(212,0,106,0.55); }
-            50%  { transform: scale(1); }
-            75%  { transform: scale(1.12); box-shadow: 0 4px 20px rgba(212,0,106,0.55); }
-            100% { transform: scale(1); }
+            0%, 50%, 100% { box-shadow: 0 0 0 0 rgba(0,102,222,0); }
+            25%, 75%      { box-shadow: 0 0 0 6px rgba(0,102,222,0.35); }
           }
           .gen-btn-pulse { animation: hb-pulse 0.6s ease-in-out 3; }
         `}</style>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <button
             key={pulseGenBtn ? 'pulse' : 'idle'}
-            className={pulseGenBtn ? 'gen-btn-pulse' : ''}
+            type="button"
+            className={`hgm-btn tp-gen-btn${pulseGenBtn ? ' gen-btn-pulse' : ''}`}
             onClick={() => setWeekGenTrigger(t => t + 1)}
             disabled={weekGenLoading}
-            style={{
-              padding: '7px 18px', borderRadius: 8, fontSize: 12, fontWeight: 700,
-              fontFamily: 'Inter, sans-serif', cursor: weekGenLoading ? 'wait' : 'pointer',
-              background: weekGenLoading ? (dark ? '#2a2a2a' : '#f3f4f6') : 'linear-gradient(135deg,#e85d26,#d4006a)',
-              color: weekGenLoading ? (dark ? '#666' : '#aaa') : '#fff',
-              border: 'none',
-              boxShadow: weekGenLoading ? 'none' : '0 2px 10px rgba(212,0,106,0.3)',
-              transition: 'all 0.2s',
-            }}
           >
-            {weekGenLoading ? '🎨 Generating…' : '🎨 Generate Images'}
+            {weekGenLoading
+              ? <><IconLoader2 size={18} stroke={2} className="hgm-spin" aria-hidden="true" /> Generating images…</>
+              : <><IconPhotoSpark size={18} stroke={2} aria-hidden="true" /> Generate images</>}
           </button>
           {/* Weekly only. In the welcome flow and Repeat Booking this bar sits on the
               live design, where nothing is generated yet; what was generated
               shows on the Final output tab, so a leftover tick here misleads. */}
           {weekGenUrls[tpl?.id]?.hero && !weekGenLoading && !welcomeFlow && (
-            <span style={{ fontSize: 11, color: dark ? 'rgba(255,255,255,0.4)' : '#9ca3af', fontFamily: 'Inter, sans-serif' }}>
-              ✅ Hero
+            <span className="hgm-hint hgm-hint-ok" style={{ fontSize: 13 }}>
+              ✓ Hero
               {weekGenUrls[tpl?.id]?.sec ? ' · Card 1' : ''}
               {weekGenUrls[tpl?.id]?.ter ? ' · Card 2' : ''}
               {' generated'}
             </span>
           )}
           {weekGenError && (
-            <span style={{ fontSize: 11, color: '#ef4444', fontFamily: 'Inter, sans-serif' }}>
-              Error: {weekGenError}
+            <span className="hgm-hint hgm-hint-error" style={{ fontSize: 13 }}>
+              Couldn't generate the images: {weekGenError}
             </span>
           )}
         </div>
@@ -6842,424 +7185,29 @@ ${useLoraFont ? '<link href="https://fonts.googleapis.com/css2?family=Lora:wght@
         </div>
       )}
 
-      {/* ── Editor side panel — Canva-style, floats left ── */}
-      {isEditable && (
-        <>
-        {/* Collapsed: small floating toggle button */}
-        {!editorOpen && (
-          <button onClick={() => setEditorOpen(true)} title="Adjust Design" style={{
-            position: 'fixed', left: 28, top: 280, zIndex: 100,
-            width: 38, height: 38, borderRadius: 10, border: 'none',
-            background: dark ? '#1e1e1e' : '#fff',
-            boxShadow: dark ? '0 4px 16px rgba(0,0,0,0.5)' : '0 4px 16px rgba(0,0,0,0.12)',
-            cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={dark ? '#a78bfa' : '#7c3aed'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-            </svg>
-          </button>
-        )}
+      </div>
 
-        {/* Expanded panel */}
-        {editorOpen && (
-        <div style={{
-          position: 'fixed', left: 28, top: 280,
-          width: 220, zIndex: 100,
-          /* Its top sits 280px down, so it gets the height left below that (plus a
-             20px margin): a taller cap pushed the last sections off the screen,
-             out of reach of the panel's own scroll (Repeat Booking 2 and 3). */
-          maxHeight: 'calc(100vh - 300px)',
-          overflowY: 'auto',
-          overflowX: 'hidden',
-          background: dark ? '#1e1e1e' : '#ffffff',
-          border: `1px solid ${dark ? 'rgba(255,255,255,0.07)' : '#e8eaed'}`,
-          borderRadius: 16,
-          boxShadow: dark ? '0 12px 40px rgba(0,0,0,0.6)' : '0 8px 32px rgba(0,0,0,0.12)',
-          fontFamily: "'Inter', system-ui, sans-serif",
-        }}>
-          {/* Panel header */}
-          <div style={{
-            padding: '12px 16px 10px',
-            borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.07)' : '#f0f1f3'}`,
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={dark ? '#a78bfa' : '#7c3aed'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-              </svg>
-              <span style={{ fontSize: 12, fontWeight: 700, color: dark ? '#e5e7eb' : '#111827', letterSpacing: '-0.01em' }}>
-                Adjust Design
-              </span>
-            </div>
-            {/* Collapse button */}
-            <button onClick={() => setEditorOpen(false)} title="Hide panel" style={{
-              background: 'none', border: 'none', cursor: 'pointer', padding: 2,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: dark ? 'rgba(255,255,255,0.3)' : '#9ca3af',
-              borderRadius: 4,
-            }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                <polyline points="15 18 9 12 15 6"/>
-              </svg>
-            </button>
-          </div>
-
-          <div style={{ padding: '10px 16px 16px', display: 'flex', flexDirection: 'column', gap: 0 }}>
-
-          {/* Section builder */}
-          {[
-            {
-              icon: (
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
-                </svg>
-              ),
-              key: 'image', label: 'Image', color: '#2563eb', bg: dark ? 'rgba(37,99,235,0.15)' : '#eff6ff',
-              controls: [
-                { name: 'Left', min: -200, max: 200, step: 4, val: heroX,     set: setHeroX,     unit: 'px' },
-                { name: 'Top', min: -200, max: 200, step: 4, val: heroY,     set: setHeroY,     unit: 'px' },
-                { name: 'Zoom',  min: 1,    max: 2.5, step: 0.05, val: heroScale, set: setHeroScale, unit: 'x', toDisplay: v => v.toFixed(2) },
-              ]
-            },
-            {
-              icon: (
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>
-                </svg>
-              ),
-              key: 'headline', label: 'Headline', color: '#059669', bg: dark ? 'rgba(5,150,105,0.15)' : '#ecfdf5',
-              controls: [
-                { name: 'Size',  min: 18, max: 56,  step: 1, val: textSize, set: setTextSize, unit: 'px' },
-                /* Email 3 WF places its headline 210px below the logo plus this value,
-                   so its range reaches below zero: at -200 the headline sits just
-                   under the logo. Every other template keeps 10-500. */
-                { name: 'Top',   min: (tpl?.id === 33 || tpl?.id === 43) ? -200 : 10, max: 500, step: 4, val: textTop,  set: setTextTop,  unit: 'px' },
-                { name: 'Left',  min: 0,  max: 580, step: 4, val: textLeft, set: setTextLeft, unit: 'px' },
-              ]
-            },
-          ].map((section, si) => (
-            <div key={section.label} style={{ marginBottom: 4 }}>
-              {/* Section pill — clickable accordion toggle */}
-              <div onClick={() => setEditorSection(s => s === section.key ? null : section.key)}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  background: editorSection === section.key ? section.bg : (dark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                  color: editorSection === section.key ? section.color : (dark ? '#9ca3af' : '#6b7280'),
-                  borderRadius: 10, padding: '7px 10px',
-                  fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
-                  textTransform: 'uppercase', marginBottom: editorSection === section.key ? 10 : 0,
-                  marginTop: si === 0 ? 0 : 4,
-                  cursor: 'pointer', userSelect: 'none',
-                  border: `1.5px solid ${editorSection === section.key ? section.color + '44' : (dark ? 'rgba(255,255,255,0.07)' : '#e8eaed')}`,
-                  transition: 'all 0.15s',
-                }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{section.icon} {section.label}</span>
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"
-                  style={{ transform: editorSection === section.key ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>
-                  <polyline points="6 9 12 15 18 9"/>
-                </svg>
-              </div>
-              {editorSection === section.key && section.controls.map(ctrl => (
-                <div key={ctrl.name} style={{ marginBottom: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-                    <span style={{ fontSize: 11, color: dark ? '#9ca3af' : '#6b7280', fontWeight: 500 }}>{ctrl.name}</span>
-                    <span style={{
-                      fontSize: 10, fontWeight: 600,
-                      background: dark ? 'rgba(255,255,255,0.08)' : '#f3f4f6',
-                      color: dark ? '#e5e7eb' : '#374151',
-                      borderRadius: 5, padding: '1px 6px',
-                    }}>
-                      {ctrl.toDisplay ? ctrl.toDisplay(ctrl.val) : ctrl.val}{ctrl.unit}
-                    </span>
-                  </div>
-                  <input type="range" min={ctrl.min} max={ctrl.max} step={ctrl.step} value={ctrl.val}
-                    onChange={e => ctrl.set(Number(e.target.value))}
-                    style={{ width: '100%', accentColor: section.color, cursor: 'pointer', height: 3 }}
-                  />
-                </div>
-              ))}
-            </div>
-          ))}
-
-          {/* Logo section — accordion */}
-          <div style={{ marginTop: 4 }}>
-            <div onClick={() => setEditorSection(s => s === 'logo' ? null : 'logo')}
-              style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                background: editorSection === 'logo' ? (dark ? 'rgba(245,158,11,0.15)' : '#fffbeb') : (dark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                color: editorSection === 'logo' ? '#d97706' : (dark ? '#9ca3af' : '#6b7280'),
-                borderRadius: 10, padding: '7px 10px',
-                fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
-                textTransform: 'uppercase', marginBottom: editorSection === 'logo' ? 10 : 0,
-                cursor: 'pointer', userSelect: 'none',
-                border: `1.5px solid ${editorSection === 'logo' ? '#d9770644' : (dark ? 'rgba(255,255,255,0.07)' : '#e8eaed')}`,
-                transition: 'all 0.15s',
-              }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10"/><path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72m2.54-15.38c-3.72 4.35-8.94 5.66-16.88 5.85m19.5 1.9c-3.5-.93-6.63-.82-8.94 0-2.58.92-5.01 2.86-7.44 6.32"/>
-                </svg>
-                Logo
-              </span>
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"
-                style={{ transform: editorSection === 'logo' ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>
-                <polyline points="6 9 12 15 18 9"/>
-              </svg>
-            </div>
-            {editorSection === 'logo' && <>
-              {[
-                { name: 'Size',  min: 20, max: 160, step: 2,  val: logoSize,  set: setLogoSize,  unit: 'px' },
-                { name: 'Top',   min: 0,  max: 60,  step: 2,  val: logoTop,   set: setLogoTop,   unit: 'px' },
-                ...(tpl?.id !== 18 && tpl?.id !== 19 ? [{ name: 'Right', min: 0, max: 580, step: 4, val: logoRight, set: setLogoRight, unit: 'px' }] : []),
-              ].map(ctrl => (
-                <div key={ctrl.name} style={{ marginBottom: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-                    <span style={{ fontSize: 11, color: dark ? '#9ca3af' : '#6b7280', fontWeight: 500 }}>{ctrl.name}</span>
-                    <span style={{
-                      fontSize: 10, fontWeight: 600,
-                      background: dark ? 'rgba(255,255,255,0.08)' : '#f3f4f6',
-                      color: dark ? '#e5e7eb' : '#374151',
-                      borderRadius: 5, padding: '1px 6px',
-                    }}>
-                      {ctrl.val}{ctrl.unit}
-                    </span>
-                  </div>
-                  <input type="range" min={ctrl.min} max={ctrl.max} step={ctrl.step} value={ctrl.val}
-                    onChange={e => ctrl.set(Number(e.target.value))}
-                    style={{ width: '100%', accentColor: '#d97706', cursor: 'pointer', height: 3 }}
-                  />
-                </div>
-              ))}
-
-              {/* Header logo color tint */}
-              <div style={{ fontSize: 10, fontWeight: 600, color: dark ? '#9ca3af' : '#6b7280', marginBottom: 6, marginTop: 2 }}>Color tint</div>
-              <div style={{ display: 'flex', gap: 5 }}>
-                {[
-                  { key: 'original', label: 'Original', bg: dark ? '#2d2d2d' : '#f9fafb', fg: dark ? '#d1d5db' : '#374151', dot: null },
-                  { key: 'white',    label: 'White',    bg: '#1f1f1f',  fg: '#fff',     dot: '#fff' },
-                  { key: 'black',    label: 'Black',    bg: '#f5f5f5',  fg: '#000',     dot: '#000' },
-                ].map(c => (
-                  <button key={c.key} onClick={() => setLogoColor(c.key)} style={{
-                    flex: 1, padding: '6px 0', borderRadius: 8, fontSize: 10, fontWeight: 600,
-                    cursor: 'pointer',
-                    border: `1.5px solid ${logoColor === c.key ? '#d97706' : (dark ? 'rgba(255,255,255,0.1)' : '#e5e7eb')}`,
-                    background: logoColor === c.key ? (dark ? 'rgba(217,119,6,0.15)' : '#fffbeb') : c.bg,
-                    color: logoColor === c.key ? '#d97706' : c.fg,
-                    transition: 'all 0.15s',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
-                  }}>
-                    {c.dot && <span style={{ width: 7, height: 7, borderRadius: '50%', background: c.dot, border: '1px solid rgba(128,128,128,0.3)', flexShrink: 0 }} />}
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Footer logo size */}
-              <div style={{ marginBottom: 8, marginTop: 10 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-                  <span style={{ fontSize: 11, color: dark ? '#9ca3af' : '#6b7280', fontWeight: 500 }}>Footer size</span>
-                  <span style={{ fontSize: 10, fontWeight: 600, background: dark ? 'rgba(255,255,255,0.08)' : '#f3f4f6', color: dark ? '#e5e7eb' : '#374151', borderRadius: 5, padding: '1px 6px' }}>{footerLogoSize}px</span>
-                </div>
-                <input type="range" min={16} max={100} step={2} value={footerLogoSize}
-                  onChange={e => setFooterLogoSize(Number(e.target.value))}
-                  style={{ width: '100%', accentColor: '#d97706', cursor: 'pointer', height: 3 }}
-                />
-              </div>
-
-              {/* Footer logo box: a white panel behind the logo, for the clients whose logo needs one */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, marginTop: 2 }}>
-                <span style={{ fontSize: 10, fontWeight: 600, color: dark ? '#9ca3af' : '#6b7280' }}>Logo box</span>
-                <button onClick={() => setFooterLogoBox(v => !v)} title={footerLogoBox ? 'Remove the white panel behind the footer logo' : 'Put a white panel behind the footer logo'}
-                  style={{ padding: '4px 10px', borderRadius: 8, fontSize: 10, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s',
-                    border: `1.5px solid ${footerLogoBox ? '#d97706' : (dark ? 'rgba(255,255,255,0.1)' : '#e5e7eb')}`,
-                    background: footerLogoBox ? (dark ? 'rgba(217,119,6,0.15)' : '#fffbeb') : (dark ? '#2d2d2d' : '#f9fafb'),
-                    color: footerLogoBox ? '#d97706' : (dark ? '#d1d5db' : '#374151') }}>
-                  {footerLogoBox ? 'On' : 'Off'}
-                </button>
-              </div>
-
-              {/* Footer logo color tint */}
-              <div style={{ fontSize: 10, fontWeight: 600, color: dark ? '#9ca3af' : '#6b7280', marginBottom: 6, marginTop: 2 }}>Footer color tint</div>
-              <div style={{ display: 'flex', gap: 5 }}>
-                {[
-                  { key: 'original', label: 'Original', bg: dark ? '#2d2d2d' : '#f9fafb', fg: dark ? '#d1d5db' : '#374151', dot: null },
-                  { key: 'white',    label: 'White',    bg: '#1f1f1f',  fg: '#fff',     dot: '#fff' },
-                  { key: 'black',    label: 'Black',    bg: '#f5f5f5',  fg: '#000',     dot: '#000' },
-                ].map(c => (
-                  <button key={c.key} onClick={() => setFooterLogoColor(c.key)} style={{
-                    flex: 1, padding: '6px 0', borderRadius: 8, fontSize: 10, fontWeight: 600,
-                    cursor: 'pointer',
-                    border: `1.5px solid ${footerLogoColor === c.key ? '#d97706' : (dark ? 'rgba(255,255,255,0.1)' : '#e5e7eb')}`,
-                    background: footerLogoColor === c.key ? (dark ? 'rgba(217,119,6,0.15)' : '#fffbeb') : c.bg,
-                    color: footerLogoColor === c.key ? '#d97706' : c.fg,
-                    transition: 'all 0.15s',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
-                  }}>
-                    {c.dot && <span style={{ width: 7, height: 7, borderRadius: '50%', background: c.dot, border: '1px solid rgba(128,128,128,0.3)', flexShrink: 0 }} />}
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-            </>}
-          </div>
-
-          {/* Sub-image adjusters — shown for templates that have sub-images. A welcome
-              flow email lists exactly the photos it has, named as the image picker
-              names them, from the same list; the weekly templates keep theirs. */}
-          {[10, 11, 13, 16, 17, 18, 24, 25, 31, 32, 33, 34, 35, 36, 37, 38, 39, 41, 42, 43].includes(tpl?.id) && ((tpl?.id >= 31 && tpl?.id <= 43)
-            ? (tpl.id >= 41 ? rbImageSlots(tpl.id - 40, generatedCopy) : wfImageSlots(tpl.id - 30, generatedCopy)).filter(sl => sl.index > 0).map(sl => {
-                const [color, darkBg, lightBg] = ({
-                  1: ['#7c3aed', 'rgba(124,58,237,0.15)', '#f5f3ff'], 2: ['#db2777', 'rgba(219,39,119,0.15)', '#fdf2f8'],
-                  3: ['#ea580c', 'rgba(234,88,12,0.15)', '#fff7ed'],  4: ['#0891b2', 'rgba(8,145,178,0.15)', '#ecfeff'],
-                  5: ['#16a34a', 'rgba(22,163,74,0.15)', '#f0fdf4'],  6: ['#ca8a04', 'rgba(202,138,4,0.15)', '#fefce8'],
-                  7: ['#4f46e5', 'rgba(79,70,229,0.15)', '#eef2ff'],
-                })[sl.index]
-                const [x, setX, y, setY, sc, setSc] = ({
-                  1: [img1X, setImg1X, img1Y, setImg1Y, img1Scale, setImg1Scale],
-                  2: [img2X, setImg2X, img2Y, setImg2Y, img2Scale, setImg2Scale],
-                  3: [img3X, setImg3X, img3Y, setImg3Y, img3Scale, setImg3Scale],
-                  4: [img4X, setImg4X, img4Y, setImg4Y, img4Scale, setImg4Scale],
-                  5: [img5X, setImg5X, img5Y, setImg5Y, img5Scale, setImg5Scale],
-                  6: [img6X, setImg6X, img6Y, setImg6Y, img6Scale, setImg6Scale],
-                  7: [img7X, setImg7X, img7Y, setImg7Y, img7Scale, setImg7Scale],
-                })[sl.index]
-                return { key: `sub${sl.index}`, label: sl.label, color, bg: dark ? darkBg : lightBg, controls: [
-                  { name: 'Left', min: -200, max: 200, step: 4, val: x,  set: setX,  unit: 'px' },
-                  { name: 'Top',  min: -200, max: 200, step: 4, val: y,  set: setY,  unit: 'px' },
-                  { name: 'Zoom', min: 1, max: 2.5, step: 0.05, val: sc, set: setSc, unit: 'x', toDisplay: v => v.toFixed(2) },
-                ] }
-              })
-            : [
-            { key: 'sub1', label: 'Sub Image 1', color: '#7c3aed', bg: dark ? 'rgba(124,58,237,0.15)' : '#f5f3ff',
-              controls: [
-                { name: 'Left', min: -200, max: 200, step: 4, val: img1X,     set: setImg1X,     unit: 'px' },
-                { name: 'Top', min: -200, max: 200, step: 4, val: img1Y,     set: setImg1Y,     unit: 'px' },
-                { name: 'Zoom',  min: 1,    max: 2.5, step: 0.05, val: img1Scale, set: setImg1Scale, unit: 'x', toDisplay: v => v.toFixed(2) },
-              ]
-            },
-            { key: 'sub2', label: 'Sub Image 2', color: '#db2777', bg: dark ? 'rgba(219,39,119,0.15)' : '#fdf2f8',
-              controls: [
-                { name: 'Left', min: -200, max: 200, step: 4, val: img2X,     set: setImg2X,     unit: 'px' },
-                { name: 'Top', min: -200, max: 200, step: 4, val: img2Y,     set: setImg2Y,     unit: 'px' },
-                { name: 'Zoom',  min: 1,    max: 2.5, step: 0.05, val: img2Scale, set: setImg2Scale, unit: 'x', toDisplay: v => v.toFixed(2) },
-              ]
-            },
-            ...(tpl?.id !== 19 ? [{ key: 'sub3', label: 'Sub Image 3', color: '#ea580c', bg: dark ? 'rgba(234,88,12,0.15)' : '#fff7ed',
-              controls: [
-                { name: 'Left', min: -200, max: 200, step: 4, val: img3X,     set: setImg3X,     unit: 'px' },
-                { name: 'Top', min: -200, max: 200, step: 4, val: img3Y,     set: setImg3Y,     unit: 'px' },
-                { name: 'Zoom',  min: 1,    max: 2.5, step: 0.05, val: img3Scale, set: setImg3Scale, unit: 'x', toDisplay: v => v.toFixed(2) },
-              ]
-            }] : []),
-            ...([13, 23, 24, 25, 37].includes(tpl?.id) ? [{ key: 'sub4', label: 'Sub Image 4', color: '#0891b2', bg: dark ? 'rgba(8,145,178,0.15)' : '#ecfeff',
-              controls: [
-                { name: 'Left', min: -200, max: 200, step: 4, val: img4X,     set: setImg4X,     unit: 'px' },
-                { name: 'Top', min: -200, max: 200, step: 4, val: img4Y,     set: setImg4Y,     unit: 'px' },
-                { name: 'Zoom',  min: 1,    max: 2.5, step: 0.05, val: img4Scale, set: setImg4Scale, unit: 'x', toDisplay: v => v.toFixed(2) },
-              ]
-            }] : []),
-          ]
-          ).map(section => (
-            <div key={section.key} style={{ marginBottom: 4 }}>
-              <div onClick={() => setEditorSection(s => s === section.key ? null : section.key)}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  background: editorSection === section.key ? section.bg : (dark ? 'rgba(255,255,255,0.04)' : '#f9fafb'),
-                  color: editorSection === section.key ? section.color : (dark ? '#9ca3af' : '#6b7280'),
-                  borderRadius: 10, padding: '7px 10px',
-                  fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
-                  textTransform: 'uppercase', marginBottom: editorSection === section.key ? 10 : 0,
-                  marginTop: 4,
-                  cursor: 'pointer', userSelect: 'none',
-                  border: `1.5px solid ${editorSection === section.key ? section.color + '44' : (dark ? 'rgba(255,255,255,0.07)' : '#e8eaed')}`,
-                  transition: 'all 0.15s',
-                }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
-                  </svg>
-                  {section.label}
-                </span>
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"
-                  style={{ transform: editorSection === section.key ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>
-                  <polyline points="6 9 12 15 18 9"/>
-                </svg>
-              </div>
-              {editorSection === section.key && section.controls.map(ctrl => (
-                <div key={ctrl.name} style={{ marginBottom: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-                    <span style={{ fontSize: 11, color: dark ? '#9ca3af' : '#6b7280', fontWeight: 500 }}>{ctrl.name}</span>
-                    <span style={{ fontSize: 10, fontWeight: 600, background: dark ? 'rgba(255,255,255,0.08)' : '#f3f4f6', color: dark ? '#e5e7eb' : '#374151', borderRadius: 5, padding: '1px 6px' }}>
-                      {(tpl?.id >= 31 && tpl?.id <= 39 && ctrl.unit === 'px')
-                        ? `${Math.round(ctrl.val / 4)}%`
-                        : <>{ctrl.toDisplay ? ctrl.toDisplay(ctrl.val) : ctrl.val}{ctrl.unit}</>}
-                    </span>
-                  </div>
-                  <input type="range" min={ctrl.min} max={ctrl.max} step={ctrl.step} value={ctrl.val}
-                    onChange={e => ctrl.set(Number(e.target.value))}
-                    style={{ width: '100%', accentColor: section.color, cursor: 'pointer', height: 3 }}
-                  />
-                </div>
-              ))}
-            </div>
-          ))}
-
-          {/* Divider + Reset */}
-          <div style={{ height: 1, background: dark ? 'rgba(255,255,255,0.07)' : '#f0f1f3', margin: '12px 0 8px' }} />
-          <button onClick={() => {
-            setHeroScale(1); setHeroX(0); setHeroY(0); setFooterLogoColor('original'); setFooterLogoSize(56); setFooterLogoBox(false)
-            setImg1Scale(1); setImg1X(0); setImg1Y(0); setImg2Scale(1); setImg2X(0); setImg2Y(0); setImg3Scale(1); setImg3X(0); setImg3Y(0); setImg4Scale(1); setImg4X(0); setImg4Y(0); setImg5Scale(1); setImg5X(0); setImg5Y(0)
-            if (tpl?.id === 10 || tpl?.id === 17) { setTextSize(38); setTextTop(32);  setTextLeft(24);  setLogoColor('original'); setLogoTop(32); setLogoRight(200); setLogoSize(40) }
-            if (tpl?.id === 11) { setTextSize(40); setTextTop(14);  setTextLeft(52);  setLogoColor('white');    setLogoTop(40); setLogoRight(36);  setLogoSize(44) }
-            if (tpl?.id === 13) { setTextSize(52); setTextTop(32);  setTextLeft(36);  setLogoColor('white');    setLogoTop(28); setLogoRight(36);  setLogoSize(40) }
-            if (tpl?.id === 16) { setTextSize(40); setTextTop(14);  setTextLeft(52);  setLogoColor('white');    setLogoTop(40); setLogoRight(36);  setLogoSize(44) }
-            if (tpl?.id === 18 || tpl?.id === 19) { setTextSize(38); setTextTop(32);  setTextLeft(24);  setLogoColor('original'); setLogoTop(12); setLogoRight(24);  setLogoSize(40) }
-            if (tpl?.id === 24) { setTextSize(54); setTextTop(60);  setTextLeft(24);  setLogoColor('original'); setLogoTop(48); setLogoRight(200); setLogoSize(40) }
-            if (tpl?.id === 23) { setTextSize(68); setTextTop(80);  setTextLeft(64);  setLogoColor('white');    setLogoTop(28); setLogoRight(28);  setLogoSize(44) }
-            if (tpl?.id === 31 || tpl?.id === 32 || tpl?.id === 33 || tpl?.id === 35 || tpl?.id === 36) { setTextSize(44); setTextTop(34);  setTextLeft(52);  setLogoColor('original'); setLogoTop(64); setLogoRight(200); setLogoSize(44) }
-          }} style={{
-            width: '100%', padding: '7px 0', borderRadius: 8, fontSize: 11, fontWeight: 600,
-            cursor: 'pointer',
-            border: `1px solid ${dark ? 'rgba(255,255,255,0.1)' : '#e5e7eb'}`,
-            background: dark ? 'rgba(255,255,255,0.04)' : '#f9fafb',
-            color: dark ? '#9ca3af' : '#6b7280',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
-            transition: 'all 0.15s',
-          }}>
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.02"/>
-            </svg>
-            Reset all
-          </button>
-
-          </div>
-        </div>
-        )}
-        </>
-      )}
-
-      {/* Browser chrome + iframe */}
-      <div style={{
-        border: `1px solid ${dark ? 'rgba(255,255,255,0.08)' : '#e2e4e7'}`,
-        borderRadius: 18,
+      {/* Browser chrome + iframe. Sits in the editor's row, so the Adjust design panel lines up with its top. */}
+      <div className="tp-frame" style={{
+        border: '1px solid var(--hgm-border)',
+        borderRadius: 12,
         overflow: 'hidden',
-        boxShadow: dark ? '0 8px 40px rgba(0,0,0,0.5)' : '0 4px 24px rgba(0,0,0,0.08)',
+        background: 'var(--hgm-surface)',
+        boxShadow: 'var(--hgm-shadow-xs)',
       }}>
         {/* Title bar + zoom controls */}
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           padding: '10px 16px',
-          background: dark ? '#111111' : '#f3f4f5',
-          borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.06)' : '#e2e4e7'}`,
+          background: 'var(--hgm-surface)',
+          borderBottom: '1px solid var(--hgm-border)',
         }}>
           {/* Traffic lights + label */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ width: 11, height: 11, borderRadius: '50%', background: '#ff5f57' }} />
-            <div style={{ width: 11, height: 11, borderRadius: '50%', background: '#febc2e' }} />
-            <div style={{ width: 11, height: 11, borderRadius: '50%', background: '#28c840' }} />
-            <span style={{ fontSize: 11, color: dark ? 'rgba(255,255,255,0.3)' : '#a0a6b1', marginLeft: 8, fontFamily: 'Inter, sans-serif' }}>
-              {selectedClient?.name} · {tpl.label}
+            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--hgm-text-2)' }}>
+              {selectedClient?.name}
             </span>
+            <span style={{ fontSize: 14, color: 'var(--hgm-text-4)' }}>· {String(tpl.label).replace(/^✅\s*/, '')}</span>
           </div>
 
           {/* Zoom + view controls */}
@@ -7457,7 +7405,6 @@ ${useLoraFont ? '<link href="https://fonts.googleapis.com/css2?family=Lora:wght@
           />
         )}
       </div>
-
     </div>
   )
 }

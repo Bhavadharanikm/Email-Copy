@@ -1,27 +1,28 @@
 /**
  * ImagePicker — Step 3
- * Left: large named slots (Hero, Sub 1–4) — positions stay fixed on remove.
- * Right: compact scrollable image grid to pick from.
+ * Top: the selection strip (logo, Hero, Sub 1–4), kept in view while the
+ * library scrolls; positions stay fixed when an image is removed.
+ * Below: the media library at full width. The studio's own generated sections
+ * (email-section-…) are hidden unless asked for.
  */
 import { useEffect, useState, useRef } from 'react'
 import { useCampaignStore } from '../store/campaignStore'
 import { fetchGhlImages, uploadLogo, analyzeImageFocal } from '../lib/api'
-import { useTheme } from '../context/ThemeContext'
+import { IconFolder, IconChevronRight, IconArrowLeft, IconX, IconUpload, IconPhoto, IconCheck } from '@tabler/icons-react'
 
 const SLOTS = [
-  { key: 'hero', label: 'Hero Image',  desc: 'Main banner at the top'     },
-  { key: 'sub1', label: 'Sub Image 1', desc: 'Body image · slot 1'        },
-  { key: 'sub2', label: 'Sub Image 2', desc: 'Body image · slot 2'        },
-  { key: 'sub3', label: 'Sub Image 3', desc: 'Body image · slot 3 (grid)' },
-  { key: 'sub4', label: 'Sub Image 4', desc: 'Body image · slot 4 (grid)' },
+  { key: 'hero', label: 'Hero',        tag: 'Hero', desc: 'Banner at the top' },
+  { key: 'sub1', label: 'Sub image 1', tag: '1',    desc: 'Body image'        },
+  { key: 'sub2', label: 'Sub image 2', tag: '2',    desc: 'Body image'        },
+  { key: 'sub3', label: 'Sub image 3', tag: '3',    desc: 'Grid image'        },
+  { key: 'sub4', label: 'Sub image 4', tag: '4',    desc: 'Grid image'        },
 ]
 
 export default function ImagePicker() {
-  const { theme } = useTheme()
-  const dark = theme === 'dark'
-
   const [folders,  setFolders]  = useState([])
   const [images,   setImages]   = useState([])
+  const [generated, setGenerated] = useState([])
+  const [showGenerated, setShowGenerated] = useState(false)
   const [loading,  setLoading]  = useState(true)
   const [error,    setError]    = useState(null)
 
@@ -62,6 +63,7 @@ export default function ImagePicker() {
       .then(d => {
         setFolders(d.folders || [])
         setImages(d.images   || [])
+        setGenerated(d.generated || [])
       })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false))
@@ -130,7 +132,7 @@ export default function ImagePicker() {
       })
       setClientLogoUrl(result.logoUrl)
       setLogoStatus('success')
-      setLogoMsg('Logo saved!')
+      setLogoMsg('Logo saved')
       setClient({ ...selectedClient, logoUrl: result.logoUrl })
     } catch (err) {
       setLogoStatus('error')
@@ -141,267 +143,135 @@ export default function ImagePicker() {
     }
   }
 
-  const accent = dark ? '#f59e0b' : '#3b82f6'
-  const mutedText = dark ? 'rgba(255,255,255,0.3)' : '#9ca3af'
+  if (error) return <div className="wc-alert" role="alert">{error}</div>
+  if (loading && !images.length && !folders.length) return <p className="hgm-hint">Loading the client's media library…</p>
 
-  if (error) return <p style={{ fontSize: 15, color: dark ? '#f87171' : '#ef4444' }}>{error}</p>
-
-  // Show loading only if nothing to display yet
-  if (loading && !images.length && !folders.length) return <p style={{ fontSize: 15, color: mutedText }}>Loading images from GHL Media Library…</p>
-
-  const allFull = slots.every(s => s !== null)
+  const allFull   = slots.every(s => s !== null)
+  const filled    = slots.filter(Boolean).length
+  const nextEmpty = slots.findIndex(s => s === null)
+  const shown     = showGenerated ? [...images, ...generated] : images
+  const nice      = (name) => String(name || '').replace(/\.[^.]+$/, '')
 
   return (
-    <div style={{ display: 'flex', gap: 28, alignItems: 'flex-start', maxWidth: 900, margin: '0 auto' }}>
+    <div className="ip">
 
-      {/* ── Left: Named slots ── */}
-      <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 12, width: 230 }}>
-
-        {/* Logo slot */}
-        <div style={{
-          borderRadius: 12, overflow: 'hidden',
-          border: `2px solid ${dark ? 'rgba(255,255,255,0.08)' : '#e5e7eb'}`,
-          background: dark ? 'rgba(255,255,255,0.03)' : '#f9fafb',
-        }}>
-          <div style={{ padding: '10px 12px', borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.06)' : '#f0f0f0'}` }}>
-            <p style={{ fontSize: 12, fontWeight: 700, color: mutedText, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Client Logo</p>
+      {/* ── Selection: logo + five slots, stays in view ── */}
+      <section className="hgm-card ip-selection" aria-label="Your selection">
+        <div className="ip-head">
+          <div>
+            <h2 className="ip-title">Your selection</h2>
+            <p className="hgm-hint">{allFull ? 'All five slots are filled. Click a photo below to swap it out.' : 'Click a photo below to put it in the next empty slot.'}</p>
           </div>
-          <div style={{ padding: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-            {clientLogoUrl ? (
-              <div style={{ width: '100%', height: 80, background: '#1a1a1a', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
-                <img src={clientLogoUrl} alt="Logo" style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }} />
-              </div>
-            ) : (
-              <div style={{ width: '100%', height: 80, borderRadius: 8, border: `1.5px dashed ${dark ? 'rgba(255,255,255,0.15)' : '#d1d5db'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span style={{ fontSize: 11, color: mutedText }}>No logo yet</span>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => logoInputRef.current?.click()}
-              disabled={logoUploading}
-              style={{
-                width: '100%', fontSize: 12, fontWeight: 600, padding: '7px 0', borderRadius: 8,
-                cursor: logoUploading ? 'not-allowed' : 'pointer', opacity: logoUploading ? 0.6 : 1,
-                border: `1px solid ${dark ? 'rgba(255,255,255,0.15)' : '#d1d5db'}`,
-                background: dark ? 'rgba(255,255,255,0.06)' : '#fff',
-                color: dark ? 'rgba(255,255,255,0.7)' : '#374151',
-                fontFamily: 'Inter, sans-serif',
-              }}
-            >
-              {logoUploading ? 'Uploading…' : clientLogoUrl ? '↑ Replace' : '↑ Upload Logo'}
-            </button>
-            {logoStatus === 'success' && <span style={{ fontSize: 11, color: '#34d399' }}>✓ {logoMsg}</span>}
-            {logoStatus === 'error'   && <span style={{ fontSize: 11, color: '#f87171' }}>⚠ {logoMsg}</span>}
-          </div>
-          <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style={{ display: 'none' }} onChange={handleLogoUpload} />
+          <span className="hgm-badge">{filled} of 5 chosen</span>
         </div>
-        {SLOTS.map((slot, i) => {
-          const filled = slots[i]
-          return (
-            <div key={slot.key} style={{
-              borderRadius: 16,
-              border: `2px ${filled ? 'solid' : 'dashed'} ${filled ? accent : (dark ? 'rgba(255,255,255,0.12)' : '#d1d5db')}`,
-              overflow: 'hidden',
-              transition: 'border-color 0.2s',
-            }}>
-              {filled ? (
-                <div style={{ position: 'relative' }}>
-                  <img src={filled.thumbnailUrl} alt={filled.name} style={{ width: '100%', height: 110, objectFit: 'cover', display: 'block' }} />
-                  {/* Check badge */}
-                  <div style={{
-                    position: 'absolute', top: 10, right: 10, width: 28, height: 28,
-                    background: accent, borderRadius: '50%',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 15, fontWeight: 700, color: dark ? '#111827' : '#fff', boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
-                  }}>✓</div>
-                  {/* Remove button */}
-                  <button
-                    onClick={() => removeSlot(i)}
-                    style={{
-                      position: 'absolute', top: 10, left: 10, width: 28, height: 28,
-                      background: 'rgba(0,0,0,0.55)', borderRadius: '50%', border: 'none', cursor: 'pointer',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 16, fontWeight: 700, color: '#fff', transition: 'background 0.15s',
-                    }}
-                    onMouseEnter={e => e.currentTarget.style.background = '#ef4444'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'rgba(0,0,0,0.55)'}
-                    title="Remove"
-                  >×</button>
-                  <div style={{ padding: '10px 14px', background: dark ? 'rgba(255,255,255,0.04)' : '#fff' }}>
-                    <p style={{ fontSize: 14, fontWeight: 700, color: dark ? 'rgba(255,255,255,0.85)' : '#111827' }}>{slot.label}</p>
-                    <p style={{ fontSize: 14, color: mutedText, marginTop: 2 }}>{filled.name.replace(/\.[^.]+$/, '')}</p>
-                  </div>
-                </div>
-              ) : (
-                <div style={{
-                  height: 130, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                  background: dark ? 'rgba(255,255,255,0.02)' : '#f9fafb',
-                }}>
-                  <div style={{
-                    width: 36, height: 36, borderRadius: '50%',
-                    border: `2px dashed ${dark ? 'rgba(255,255,255,0.15)' : '#d1d5db'}`,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    marginBottom: 10,
-                  }}>
-                    <span style={{ fontSize: 15, fontWeight: 700, color: dark ? 'rgba(255,255,255,0.2)' : '#d1d5db' }}>{i + 1}</span>
-                  </div>
-                  <p style={{ fontSize: 14, fontWeight: 600, color: dark ? 'rgba(255,255,255,0.5)' : '#6b7280' }}>{slot.label}</p>
-                  <p style={{ fontSize: 14, color: mutedText, marginTop: 4, textAlign: 'center', padding: '0 16px' }}>{slot.desc}</p>
-                </div>
-              )}
+
+        <div className="ip-slots">
+          {/* Logo */}
+          <div className="ip-slot">
+            <div className="ip-thumb ip-logo">
+              {clientLogoUrl
+                ? <img src={clientLogoUrl} alt="Client logo" />
+                : <span className="hgm-hint">No logo yet</span>}
+              <button type="button" className="ip-thumb-action" onClick={() => logoInputRef.current?.click()} disabled={logoUploading}
+                title={clientLogoUrl ? 'Replace the logo' : 'Upload a logo'} aria-label={clientLogoUrl ? 'Replace the logo' : 'Upload a logo'}>
+                <IconUpload size={14} stroke={2} aria-hidden="true" />
+              </button>
             </div>
-          )
-        })}
-      </div>
+            <div className="ip-slot-label">Logo</div>
+            <div className={`ip-slot-sub ${logoStatus === 'error' ? 'hgm-hint-error' : logoStatus === 'success' ? 'hgm-hint-ok' : ''}`}>
+              {logoUploading ? 'Uploading…' : logoMsg || 'From the client list'}
+            </div>
+            <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style={{ display: 'none' }} onChange={handleLogoUpload} />
+          </div>
 
-      {/* ── Right: Media library ── */}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        {/* Header row: breadcrumb */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
-          {/* Root crumb */}
-          <button
-            type="button"
-            onClick={() => setFolderStack([])}
-            style={{
-              fontSize: 13, fontWeight: folderStack.length === 0 ? 700 : 500,
-              color: folderStack.length === 0 ? (dark ? '#fff' : '#111827') : mutedText,
-              background: 'none', border: 'none', cursor: folderStack.length === 0 ? 'default' : 'pointer',
-              padding: 0, fontFamily: 'Inter, sans-serif', letterSpacing: '0.08em', textTransform: 'uppercase',
-            }}
-          >Media Library</button>
+          {SLOTS.map((slot, i) => {
+            const img = slots[i]
+            return (
+              <div key={slot.key} className="ip-slot">
+                <div className={`ip-thumb ${img ? '' : 'ip-empty'} ${!img && i === nextEmpty ? 'ip-next' : ''}`}>
+                  {img ? (
+                    <>
+                      <img src={img.thumbnailUrl} alt={nice(img.name)} />
+                      <button type="button" className="ip-thumb-action" onClick={() => removeSlot(i)} title="Remove" aria-label={`Remove ${slot.label}`}>
+                        <IconX size={14} stroke={2.4} aria-hidden="true" />
+                      </button>
+                    </>
+                  ) : (
+                    <span className="ip-empty-mark">{i === nextEmpty ? 'Next' : <IconPhoto size={20} stroke={1.75} aria-hidden="true" />}</span>
+                  )}
+                </div>
+                <div className="ip-slot-label">{slot.label}</div>
+                <div className="ip-slot-sub" title={img ? img.name : undefined}>{img ? nice(img.name) : slot.desc}</div>
+              </div>
+            )
+          })}
+        </div>
+      </section>
 
-          {folderStack.map((f, i) => (
-            <span key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 12, color: mutedText }}>›</span>
-              <button
-                type="button"
-                onClick={() => setFolderStack(folderStack.slice(0, i + 1))}
-                style={{
-                  fontSize: 13, fontWeight: i === folderStack.length - 1 ? 700 : 500,
-                  color: i === folderStack.length - 1 ? (dark ? '#fff' : '#111827') : mutedText,
-                  background: 'none', border: 'none',
-                  cursor: i === folderStack.length - 1 ? 'default' : 'pointer',
-                  padding: 0, fontFamily: 'Inter, sans-serif',
-                }}
-              >{f.name}</button>
-            </span>
-          ))}
-
-          {folderStack.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setFolderStack(s => s.slice(0, -1))}
-              style={{
-                marginLeft: 'auto', fontSize: 12, fontWeight: 600,
-                padding: '4px 10px', borderRadius: 6, cursor: 'pointer',
-                border: `1px solid ${dark ? 'rgba(255,255,255,0.15)' : '#d1d5db'}`,
-                background: dark ? 'rgba(255,255,255,0.06)' : '#fff',
-                color: dark ? 'rgba(255,255,255,0.6)' : '#6b7280',
-                fontFamily: 'Inter, sans-serif',
-              }}
-            >← Back</button>
-          )}
+      {/* ── Media library ── */}
+      <section className="hgm-card ip-library" aria-label="Media library">
+        <div className="ip-head" style={{ marginBottom: 12 }}>
+          <nav className="ip-crumbs" aria-label="Folder">
+            <button type="button" onClick={() => setFolderStack([])} disabled={!folderStack.length}
+              className={folderStack.length ? 'ip-crumb' : 'ip-crumb ip-crumb-current'}>Media library</button>
+            {folderStack.map((f, i) => (
+              <span key={f.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <IconChevronRight size={16} stroke={2} aria-hidden="true" style={{ color: 'var(--hgm-text-4)' }} />
+                <button type="button" onClick={() => setFolderStack(folderStack.slice(0, i + 1))} disabled={i === folderStack.length - 1}
+                  className={i === folderStack.length - 1 ? 'ip-crumb ip-crumb-current' : 'ip-crumb'}>{f.name}</button>
+              </span>
+            ))}
+            <span className="hgm-hint" style={{ marginLeft: 8 }}>{shown.length} photos</span>
+          </nav>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {generated.length > 0 && (
+              <label className="ip-toggle">
+                <input type="checkbox" checked={showGenerated} onChange={(e) => setShowGenerated(e.target.checked)} />
+                Show generated sections ({generated.length})
+              </label>
+            )}
+            {folderStack.length > 0 && (
+              <button type="button" className="hgm-btn hgm-btn-secondary" style={{ height: 36 }} onClick={() => setFolderStack(st => st.slice(0, -1))}>
+                <IconArrowLeft size={16} stroke={2} aria-hidden="true" /> Up a folder
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Folder / subfolder chips */}
         {folders.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+          <div className="ip-folders">
             {folders.map(folder => (
-              <button
-                key={folder.id}
-                type="button"
-                onClick={() => setFolderStack(s => [...s, folder])}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 5,
-                  fontSize: 12, fontWeight: 600, padding: '5px 12px', borderRadius: 20,
-                  cursor: 'pointer',
-                  border: `1px solid ${dark ? 'rgba(255,255,255,0.15)' : '#d1d5db'}`,
-                  background: dark ? 'rgba(255,255,255,0.06)' : '#f3f4f6',
-                  color: dark ? 'rgba(255,255,255,0.75)' : '#374151',
-                  fontFamily: 'Inter, sans-serif',
-                  transition: 'all 0.15s',
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.12)' : '#e5e7eb'
-                  e.currentTarget.style.borderColor = dark ? 'rgba(255,255,255,0.3)' : '#9ca3af'
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.06)' : '#f3f4f6'
-                  e.currentTarget.style.borderColor = dark ? 'rgba(255,255,255,0.15)' : '#d1d5db'
-                }}
-              >
-                <span style={{ fontSize: 13 }}>📁</span>
-                {folder.name}
+              <button key={folder.id} type="button" className="ip-folder" onClick={() => setFolderStack(st => [...st, folder])}>
+                <IconFolder size={16} stroke={2} aria-hidden="true" /> {folder.name}
               </button>
             ))}
           </div>
         )}
 
-        {/* Loading spinner inside folder */}
-        {loading && (
-          <p style={{ fontSize: 13, color: mutedText, marginBottom: 10 }}>Loading…</p>
+        {loading && <p className="hgm-hint" style={{ marginBottom: 12 }}>Loading…</p>}
+        {!loading && !shown.length && (
+          <p className="hgm-hint" style={{ padding: '24px 0' }}>
+            {folderStack.length ? 'No photos in this folder.' : 'No photos found. Upload photos in GHL media storage.'}
+          </p>
         )}
 
-        {/* Empty folder message */}
-        {!loading && folderStack.length > 0 && !images.length && !folders.length && (
-          <p style={{ fontSize: 14, color: mutedText, marginTop: 8 }}>No images or subfolders in this folder.</p>
-        )}
-
-        {/* Empty root message (no folders, no images) */}
-        {!loading && folderStack.length === 0 && !images.length && !folders.length && (
-          <p style={{ fontSize: 14, color: mutedText, marginTop: 8 }}>No images found. Upload photos in GHL → Media Storage.</p>
-        )}
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 8, maxHeight: 870, overflowY: 'auto', paddingRight: 4 }}>
-          {images.map(img => {
+        <div className="ip-grid">
+          {shown.map(img => {
             const slotIndex = slots.findIndex(s => s?.id === img.id)
             const isSelected = slotIndex !== -1
             const isDisabled = !isSelected && allFull
             return (
-              <button
-                key={img.id}
-                type="button"
-                onClick={() => handleImageClick(img)}
-                disabled={isDisabled}
-                title={img.name}
-                style={{
-                  position: 'relative', borderRadius: 10, overflow: 'hidden', textAlign: 'left',
-                  cursor: isDisabled ? 'not-allowed' : 'pointer',
-                  opacity: isDisabled ? 0.3 : 1,
-                  border: `2px solid ${isSelected ? accent : (dark ? 'rgba(255,255,255,0.08)' : '#e5e7eb')}`,
-                  boxShadow: isSelected ? `0 0 0 3px ${dark ? 'rgba(245,158,11,0.2)' : 'rgba(59,130,246,0.15)'}` : 'none',
-                  background: dark ? 'rgba(255,255,255,0.03)' : '#f3f4f6',
-                  transition: 'all 0.15s',
-                  padding: 0,
-                  fontFamily: 'Inter, sans-serif',
-                }}
-                onMouseEnter={e => { if (!isDisabled && !isSelected) e.currentTarget.style.borderColor = dark ? 'rgba(245,158,11,0.4)' : 'rgba(59,130,246,0.4)' }}
-                onMouseLeave={e => { if (!isSelected) e.currentTarget.style.borderColor = dark ? 'rgba(255,255,255,0.08)' : '#e5e7eb' }}
-              >
-                <div style={{ width: '100%', aspectRatio: '1/1', overflow: 'hidden' }}>
-                  <img src={img.thumbnailUrl} alt={img.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} loading="lazy" />
-                </div>
-                <div style={{ padding: '6px 8px', background: dark ? 'rgba(255,255,255,0.04)' : '#fff' }}>
-                  <p style={{ fontSize: 14, color: mutedText, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {img.name.replace(/\.[^.]+$/, '')}
-                  </p>
-                </div>
-                {isSelected && (
-                  <div style={{
-                    position: 'absolute', top: 6, right: 6, width: 20, height: 20,
-                    background: accent, borderRadius: '50%',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 14, fontWeight: 700, color: dark ? '#111827' : '#fff',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-                  }}>✓</div>
-                )}
+              <button key={img.id} type="button" onClick={() => handleImageClick(img)} disabled={isDisabled}
+                title={img.name} aria-pressed={isSelected}
+                className={`ip-tile ${isSelected ? 'ip-tile-on' : ''}`}>
+                <span className="ip-tile-img"><img src={img.thumbnailUrl} alt="" loading="lazy" /></span>
+                <span className="ip-tile-name">{nice(img.name)}</span>
+                {isSelected && <span className="ip-tile-tag"><IconCheck size={12} stroke={3} aria-hidden="true" /> {SLOTS[slotIndex].tag}</span>}
               </button>
             )
           })}
         </div>
-      </div>
-
+      </section>
     </div>
   )
 }

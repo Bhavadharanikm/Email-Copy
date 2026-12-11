@@ -1,15 +1,13 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext } from 'react'
 
-const ThemeContext = createContext(null)
+/* Light only (Dec 2026). The provider stays so every existing useTheme() call
+   keeps working and reads 'light'; the leftover dark branches can be removed
+   file by file. */
+const VALUE = { theme: 'light', toggle: () => {} }
+const ThemeContext = createContext(VALUE)
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState('light')
-  const toggle = () => setTheme(t => t === 'light' ? 'dark' : 'light')
-  return (
-    <ThemeContext.Provider value={{ theme, toggle }}>
-      {children}
-    </ThemeContext.Provider>
-  )
+  return <ThemeContext.Provider value={VALUE}>{children}</ThemeContext.Provider>
 }
 
 export function useTheme() {

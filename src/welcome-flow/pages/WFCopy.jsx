@@ -253,6 +253,10 @@ export default function WFCopy() {
     border: `1px solid ${t.border}`, background: t.inputBg, color: t.text,
     fontSize: 13, fontFamily: 'Inter, sans-serif', lineHeight: 1.6, outline: 'none',
   }
+  /* The variation being carried forward is tinted blue in every row, so it is
+     clear which column counts without scrolling back up to the headers. */
+  const PICKED = '#0066DE'
+  const pickedInput = { borderColor: '#84CAFF', background: '#EFF6FF' }
   const COLS = { display: 'grid', gridTemplateColumns: `repeat(${Math.max(vars.length, 1)}, 1fr)`, gap: 12 }
 
   const isMultiline = (key) =>
@@ -261,11 +265,11 @@ export default function WFCopy() {
   /** One input, for one variation. Every field wraps and grows to fit its
       text, so nothing scrolls sideways in a box a third of the page wide.
       Single-line fields keep Enter out, so they stay one line of copy. */
-  const oneInput = (key, value, onChange) => {
+  const oneInput = (key, value, onChange, on) => {
     const bold = boldKeyHandler(onChange)
     const onKeyDown = isMultiline(key) ? bold : (e) => { if (e.key === 'Enter') { e.preventDefault(); return } bold(e) }
     return <AutoTextarea value={value} onChange={(e) => onChange(e.target.value)}
-      onBlur={() => persist()} onKeyDown={onKeyDown} style={inputStyle} />
+      onBlur={() => persist()} onKeyDown={onKeyDown} style={on ? { ...inputStyle, ...pickedInput } : inputStyle} />
   }
 
   /** One labelled row: the label once, then the same field for all three. */
@@ -276,7 +280,7 @@ export default function WFCopy() {
       </label>
       <div style={COLS}>
         {vars.map((_, vi) => (
-          <div key={vi}>{oneInput(key, valueAt(vi), (val) => onChangeAt(vi, val))}</div>
+          <div key={vi}>{oneInput(key, valueAt(vi), (val) => onChangeAt(vi, val), vi === picked)}</div>
         ))}
       </div>
     </div>
@@ -310,7 +314,7 @@ export default function WFCopy() {
       </div>
 
       {/* Column headers — also the picker for which variation carries forward */}
-      <div style={{ ...COLS, marginBottom: 18, position: 'sticky', top: 0, zIndex: 5,
+      <div style={{ ...COLS, marginBottom: 18, position: 'sticky', top: 'calc(var(--hgm-nav-h) + var(--wf-step-h))', zIndex: 5,
                     background: t.dark ? 'rgba(17,17,20,0.92)' : 'rgba(247,248,250,0.92)',
                     paddingTop: 6, paddingBottom: 6 }}>
         {vars.map((v, i) => {
@@ -321,15 +325,15 @@ export default function WFCopy() {
               onClick={() => choose(i)}
               style={{
                 padding: '13px 15px', cursor: 'pointer',
-                borderColor: on ? t.accent : t.border,
-                background: on ? (t.dark ? 'rgba(99,102,241,0.10)' : 'rgba(99,102,241,0.06)') : undefined,
+                borderColor: on ? PICKED : t.border,
+                background: on ? '#EFF6FF' : undefined,
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: on ? t.accent : t.faint }}>
+                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: on ? PICKED : t.faint }}>
                   V{i + 1}{on ? ' · carried forward' : ''}
                 </div>
-                {on && <IconCheck size={14} color={t.accent} stroke={2.6} />}
+                {on && <IconCheck size={14} color={PICKED} stroke={2.6} />}
               </div>
               <div style={{ fontSize: 13, fontWeight: 600, color: t.text, marginTop: 4 }}>{v.name}</div>
             </WfCard>
@@ -364,7 +368,7 @@ export default function WFCopy() {
                   </div>
                 )}
                 {list.map((item, ci) => (
-                  <div key={ci} style={{ border: `1px solid ${t.border}`, borderRadius: 10, marginBottom: 10, overflow: 'hidden' }}>
+                  <div key={ci} style={{ border: `1px solid ${vi === picked ? '#84CAFF' : t.border}`, borderRadius: 10, marginBottom: 10, overflow: 'hidden' }}>
                     <div style={{
                       padding: '8px 12px', background: t.dark ? 'rgba(255,255,255,0.03)' : '#f7f8fa',
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
@@ -394,7 +398,7 @@ export default function WFCopy() {
                           <label style={{ fontSize: 10.5, fontWeight: 700, color: t.muted, display: 'block', marginBottom: 4 }}>
                             {cf.label}
                           </label>
-                          {oneInput(cf.key, item[cf.key], (val) => editItem(vi, ci, cf.key, val))}
+                          {oneInput(cf.key, item[cf.key], (val) => editItem(vi, ci, cf.key, val), vi === picked)}
                         </div>
                       ))}
                     </div>

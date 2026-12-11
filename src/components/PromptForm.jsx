@@ -6,6 +6,21 @@ import { useState, useEffect, useRef } from 'react'
 import { useCampaignStore } from '../store/campaignStore'
 import { fetchClients, uploadLogo, weeklyClient, saveWeeklyClient, fetchFooterData } from '../lib/api'
 import { authFetch } from '../lib/session'
+import { IconPlus, IconSparkles, IconCircleCheck, IconAlertCircle, IconLoader2, IconBolt } from '@tabler/icons-react'
+
+/* Sample copy for "Use test copy": skips the copy writer to test the later steps. */
+const DEV_PLACEHOLDER = {
+  subjectLine:   'Winter Looks Different From Here.',
+  previewText:   'Couples are finding FLOHOM\'s waterfront suites hit differently in winter.',
+  headlineText:  'Winter Looks Different From Here.',
+  subhead:       'For couples ready to feel the season, FLOHOM is where winter finally earns its place.',
+  bodyText:      'The air is colder and the water is quieter. Step out onto the rooftop deck and the marina around you has settled into something slower, something easier to breathe in.\n\nLight the fire pit table. Pull a wool blanket across both of you. Wrap yourself in a kimono robe after a long shower and decide that tonight you\'re going exactly nowhere.\n\nWinter has never felt this good.',
+  ctaText:       'Book Your Winter Escape',
+  closingLine:   'Some seasons are made for slowing down.',
+  body2Title:    'The Season Nobody Plans For — Until Now',
+  body2Text:     'Most people spend winter waiting for it to end. A few discover that the right place changes everything.',
+  variationName: 'The Scene Setter',
+}
 
 export default function PromptForm({ onGenerate, dark = false }) {
   const [clients, setClients]             = useState([])
@@ -246,241 +261,114 @@ export default function PromptForm({ onGenerate, dark = false }) {
 
   return (
     <>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
-      {/* Client dropdown */}
-      <div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-          <label style={{ ...labelStyle, marginBottom: 0 }}>
-            Client <span style={{ color: dark ? '#f59e0b' : '#3b82f6' }}>*</span>
-          </label>
-          <button
-            type="button"
-            onClick={() => { setShowAddClient(true); setAddClientError('') }}
-            style={{ fontSize: 12, fontWeight: 600, color: dark ? '#60a5fa' : '#3b82f6', background: 'none', border: 'none', cursor: 'pointer', padding: 0, letterSpacing: '0.01em' }}
-          >
-            + Add new client
+      {/* Client */}
+      <div className="hgm-field">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <label htmlFor="pf-client" className="hgm-label">Client</label>
+          <button type="button" className="hgm-link" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+            onClick={() => { setShowAddClient(true); setAddClientError('') }}>
+            <IconPlus size={16} stroke={2} aria-hidden="true" /> Add client
           </button>
         </div>
         {loadingClients ? (
-          <p style={{ fontSize: 13, color: dark ? 'rgba(255,255,255,0.3)' : '#9ca3af' }}>Loading clients…</p>
+          <p className="hgm-hint">Loading clients…</p>
         ) : clientLoadError ? (
-          <p style={{ fontSize: 11, color: '#f87171', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 10, padding: '8px 12px' }}>
-            {clientLoadError}
-          </p>
+          <p className="hgm-hint hgm-hint-error">{clientLoadError}</p>
         ) : (
-          <select
-            value={selectedClient?.id || ''}
-            onChange={handleClientChange}
-            disabled={isGenerating}
-            style={{
-              ...inputStyle,
-              cursor: 'pointer',
-              appearance: 'none',
-              WebkitAppearance: 'none',
-              backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='${dark ? '%23ffffff50' : '%239ca3af'}' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`,
-              backgroundRepeat: 'no-repeat',
-              backgroundPosition: 'right 14px center',
-              backgroundSize: '12px 12px',
-              paddingRight: 36,
-            }}
-          >
-            <option value="" style={{ background: dark ? '#1a1a1a' : '#fff' }}>Select a client…</option>
-            {clients.map((c) => (
-              <option key={c.id} value={c.id} style={{ background: dark ? '#1a1a1a' : '#fff' }}>{c.name}</option>
-            ))}
+          <select id="pf-client" className="hgm-input" value={selectedClient?.id || ''} onChange={handleClientChange} disabled={isGenerating}>
+            <option value="">Select a client</option>
+            {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         )}
-
       </div>
 
-
-      {/* GHL Folder URL */}
-      <div>
-        <label style={labelStyle}>
-          GHL Folder URL{' '}
-          <span style={hintStyle}>paste the folder link, and the new template is created inside it</span>
-        </label>
-        <input
-          type="text"
-          value={folderUrl}
+      {/* GHL folder */}
+      <div className="hgm-field">
+        <label htmlFor="pf-folder" className="hgm-label">GHL folder link</label>
+        <input id="pf-folder" type="text" className="hgm-input" value={folderUrl}
           onChange={(e) => setFolderUrl(e.target.value)}
           onBlur={() => { if (folderId) saveClientInfo({ folderUrl, folderId }) }}
           disabled={isGenerating}
-          placeholder="https://app.gohighlevel.com/v2/location/.../marketing/emails/all?folderId=..."
-          style={{ ...inputStyle, opacity: isGenerating ? 0.5 : 1 }}
-        />
-        {folderUrl && (
-          <div style={{ fontSize: 11, marginTop: 6 }}>
-            {folderId
-              ? <span style={{ color: '#34d399' }}>✓ Folder ID: <strong>{folderId}</strong></span>
-              : <span style={{ color: '#f87171' }}>⚠ No folder ID found in this URL</span>
-            }
-          </div>
-        )}
+          placeholder="https://app.gohighlevel.com/v2/location/…/marketing/emails/all?folderId=…" />
+        {folderUrl
+          ? (folderId
+              ? <span className="hgm-hint hgm-hint-ok" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><IconCircleCheck size={16} stroke={2} aria-hidden="true" /> Folder found: <span style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 13 }}>{folderId}</span></span>
+              : <span className="hgm-hint hgm-hint-error" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><IconAlertCircle size={16} stroke={2} aria-hidden="true" /> No folder id in this link</span>)
+          : <span className="hgm-hint">The new template is created inside this folder.</span>}
       </div>
 
-      {/* Client website */}
-      <div>
-        <label style={labelStyle}>
-          Client Website{' '}
-          <span style={hintStyle}>the CTA links here when the copy has no link of its own</span>
-        </label>
-        <input
-          type="url"
-          value={websiteUrl}
+      {/* Website */}
+      <div className="hgm-field">
+        <label htmlFor="pf-site" className="hgm-label">Client website</label>
+        <input id="pf-site" type="url" className="hgm-input" value={websiteUrl}
           onChange={(e) => setWebsiteUrl(e.target.value)}
           onBlur={() => { if (/^https?:\/\/\S+\.\S+/i.test(websiteUrl.trim())) saveClientInfo({ websiteUrl: websiteUrl.trim() }) }}
           disabled={isGenerating}
-          placeholder="https://www.example.com"
-          style={{ ...inputStyle, opacity: isGenerating ? 0.5 : 1 }}
-        />
-        {websiteUrl.trim() && !/^https?:\/\/\S+\.\S+/i.test(websiteUrl.trim()) && (
-          <div style={{ fontSize: 11, marginTop: 6, color: '#f87171' }}>⚠ Start with https://</div>
-        )}
-        {selectedClient && clientInfoMsg && (
-          <div style={{ fontSize: 11, marginTop: 6, color: clientInfoMsg === 'saved' ? '#34d399' : clientInfoMsg === 'loading' ? hintStyle.color : '#f87171' }}>
-            {clientInfoMsg === 'saved' ? '✓ Saved for this client, filled in next time'
-              : clientInfoMsg === 'loading' ? 'Loading this client\'s saved folder and website…'
-              : clientInfoMsg}
-          </div>
-        )}
+          placeholder="https://www.example.com" />
+        {websiteUrl.trim() && !/^https?:\/\/\S+\.\S+/i.test(websiteUrl.trim())
+          ? <span className="hgm-hint hgm-hint-error">Start the link with https://</span>
+          : selectedClient && clientInfoMsg
+            ? <span className={`hgm-hint ${clientInfoMsg === 'saved' ? 'hgm-hint-ok' : clientInfoMsg === 'loading' ? '' : 'hgm-hint-error'}`}>
+                {clientInfoMsg === 'saved' ? 'Saved for this client, filled in next time.'
+                  : clientInfoMsg === 'loading' ? 'Loading this client\'s saved folder and website…'
+                  : clientInfoMsg}
+              </span>
+            : <span className="hgm-hint">The button links here when the copy has no link of its own.</span>}
       </div>
 
-      {/* Prompt textarea */}
-      <div>
-        <label style={labelStyle}>
-          Prompt{' '}
-          <span style={hintStyle}>sent directly to your n8n workflow</span>
-        </label>
-        <textarea
-          rows={6}
-          value={prompt}
+      {/* Brief */}
+      <div className="hgm-field">
+        <label htmlFor="pf-prompt" className="hgm-label">Brief</label>
+        <textarea id="pf-prompt" rows={6} className="hgm-input" value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           disabled={isGenerating}
-          placeholder={`Client Name: FLOHOM\nTheme: \nAudience: `}
-          style={{
-            ...inputStyle,
-            resize: 'none',
-            lineHeight: 1.6,
-            opacity: isGenerating ? 0.5 : 1,
-          }}
-        />
-        <p style={{ ...hintStyle, marginTop: 6 }}>
-          Fill in Theme and Audience, then hit Generate.
-        </p>
+          placeholder={`Client Name: FLOHOM\nTheme: \nAudience: `} />
+        <span className="hgm-hint">Fill in the theme and audience. This goes straight to the copy writer.</span>
       </div>
 
-      {/* Loading state */}
       {isGenerating && (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 12,
-          background: dark ? 'rgba(59,130,246,0.1)' : '#eff6ff',
-          border: `1px solid ${dark ? 'rgba(59,130,246,0.25)' : '#bfdbfe'}`,
-          borderRadius: 12, padding: '12px 16px',
-        }}>
-          <svg style={{ animation: 'spin 1s linear infinite', width: 18, height: 18, flexShrink: 0 }} fill="none" viewBox="0 0 24 24">
-            <circle style={{ opacity: 0.25 }} cx="12" cy="12" r="10" stroke={dark ? '#93c5fd' : '#3b82f6'} strokeWidth="4" />
-            <path style={{ opacity: 0.75 }} fill={dark ? '#93c5fd' : '#3b82f6'} d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-          </svg>
-          <div>
-            <p style={{ fontSize: 13, fontWeight: 600, color: dark ? '#93c5fd' : '#1d4ed8' }}>n8n is writing your copy…</p>
-            <p style={{ fontSize: 11, color: dark ? 'rgba(147,197,253,0.6)' : '#3b82f6', marginTop: 2 }}>This usually takes 30–45 seconds. Hang tight.</p>
-          </div>
+        <div className="hgm-notice hgm-notice-info" role="status">
+          <IconLoader2 size={20} stroke={2} className="hgm-spin" aria-hidden="true" style={{ flex: 'none' }} />
+          <div><div style={{ fontWeight: 600 }}>Writing your copy…</div><div>This usually takes 30 to 45 seconds.</div></div>
         </div>
       )}
 
-      {/* Error state */}
       {error && !isGenerating && (
-        <div style={{
-          display: 'flex', alignItems: 'flex-start', gap: 12,
-          background: dark ? 'rgba(239,68,68,0.08)' : '#fef2f2',
-          border: `1px solid ${dark ? 'rgba(239,68,68,0.2)' : '#fecaca'}`,
-          borderRadius: 12, padding: '12px 16px',
-        }}>
-          <span style={{ fontSize: 16, flexShrink: 0 }}>⚠️</span>
-          <div>
-            <p style={{ fontSize: 13, fontWeight: 600, color: dark ? '#f87171' : '#b91c1c' }}>Something went wrong</p>
-            <p style={{ fontSize: 11, color: dark ? 'rgba(248,113,113,0.7)' : '#dc2626', marginTop: 2 }}>{error}</p>
-            <button
-              onClick={() => setError(null)}
-              style={{ fontSize: 11, color: dark ? '#f87171' : '#ef4444', textDecoration: 'underline', marginTop: 4, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-            >
-              Dismiss
-            </button>
+        <div className="hgm-notice hgm-notice-error" role="alert">
+          <IconAlertCircle size={20} stroke={2} aria-hidden="true" style={{ flex: 'none' }} />
+          <div style={{ flex: 1 }}>
+            <div style={{ fontWeight: 600 }}>The copy didn't come back</div>
+            <div>{error}</div>
           </div>
+          <button type="button" className="hgm-link" style={{ color: '#B42318' }} onClick={() => setError(null)}>Dismiss</button>
         </div>
       )}
 
-      {/* Generate button */}
-      <button
-        onClick={onGenerate}
-        disabled={!canGenerate}
-        style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          width: '100%', padding: '13px',
-          fontSize: 14, fontWeight: 600, fontFamily: 'Inter, sans-serif',
-          borderRadius: 12, border: 'none', cursor: canGenerate ? 'pointer' : 'not-allowed',
-          opacity: canGenerate ? 1 : 0.45,
-          transition: 'all 0.18s',
-          background: dark ? '#f59e0b' : '#3b82f6',
-          color: dark ? '#111827' : '#fff',
-          boxShadow: canGenerate
-            ? (dark ? '0 2px 16px rgba(245,158,11,0.35)' : '0 2px 16px rgba(59,130,246,0.3)')
-            : 'none',
-        }}
-        onMouseEnter={e => { if (canGenerate) e.currentTarget.style.background = dark ? '#d97706' : '#2563eb' }}
-        onMouseLeave={e => { if (canGenerate) e.currentTarget.style.background = dark ? '#f59e0b' : '#3b82f6' }}
-      >
-        {isGenerating ? (
-          <span style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-            <svg style={{ animation: 'spin 1s linear infinite', width: 16, height: 16 }} fill="none" viewBox="0 0 24 24">
-              <circle style={{ opacity: 0.25 }} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path style={{ opacity: 0.75 }} fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
-            Generating…
-          </span>
-        ) : (
-          'Generate Copy with n8n →'
-        )}
-      </button>
-
-      {/* Dev shortcut — skip n8n and load placeholder copy */}
-      <button
-        onClick={() => {
-          // Auto-select the client with this location ID (HiddenGem Test default)
-          const DEFAULT_LOCATION = 'VWszdEOrmbETl88rx85j'
-          const devClient = clients.find(c => c.ghl?.locationId === DEFAULT_LOCATION) || clients[0]
-          if (devClient) setClient(devClient)
-
-          const placeholder = {
-            subjectLine:   'Winter Looks Different From Here.',
-            previewText:   'Couples are finding FLOHOM\'s waterfront suites hit differently in winter.',
-            headlineText:  'Winter Looks Different From Here.',
-            subhead:       'For couples ready to feel the season, FLOHOM is where winter finally earns its place.',
-            bodyText:      'The air is colder and the water is quieter. Step out onto the rooftop deck and the marina around you has settled into something slower, something easier to breathe in.\n\nLight the fire pit table. Pull a wool blanket across both of you. Wrap yourself in a kimono robe after a long shower and decide that tonight you\'re going exactly nowhere.\n\nWinter has never felt this good.',
-            ctaText:       'Book Your Winter Escape',
-            closingLine:   'Some seasons are made for slowing down.',
-            body2Title:    'The Season Nobody Plans For — Until Now',
-            body2Text:     'Most people spend winter waiting for it to end. A few discover that the right place changes everything.',
-            variationName: 'The Scene Setter',
-          }
-          setVariations([placeholder, placeholder, placeholder])
-          setStep(2)
-        }}
-        style={{
-          marginTop: 8, width: '100%', padding: '10px',
-          fontSize: 12, fontWeight: 600, fontFamily: 'Inter, sans-serif',
-          borderRadius: 10, cursor: 'pointer',
-          background: 'transparent',
-          border: `1.5px dashed ${dark ? 'rgba(255,255,255,0.15)' : '#d1d5db'}`,
-          color: dark ? 'rgba(255,255,255,0.3)' : '#9ca3af',
-        }}
-      >
-        ⚡ Dev: Skip n8n, use test data
-      </button>
-
-      <style>{`@keyframes spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }`}</style>
+      {/* Actions: test copy on the left, Generate on the right */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', borderTop: '1px solid var(--hgm-border)', paddingTop: 20 }}>
+        <button
+          type="button"
+          className="hgm-btn hgm-btn-tertiary"
+          title="Skips the copy writer and loads sample copy, for testing the later steps"
+          onClick={() => {
+            // Auto-select the client with this location ID (HiddenGem Test default)
+            const DEFAULT_LOCATION = 'VWszdEOrmbETl88rx85j'
+            const devClient = clients.find(c => c.ghl?.locationId === DEFAULT_LOCATION) || clients[0]
+            if (devClient) setClient(devClient)
+            setVariations([DEV_PLACEHOLDER, DEV_PLACEHOLDER, DEV_PLACEHOLDER])
+            setStep(2)
+          }}
+        >
+          <IconBolt size={18} stroke={2} aria-hidden="true" /> Use test copy
+        </button>
+        <button type="button" onClick={onGenerate} disabled={!canGenerate} className="hgm-btn hgm-btn-primary">
+          {isGenerating
+            ? <><IconLoader2 size={18} stroke={2} className="hgm-spin" aria-hidden="true" /> Generating…</>
+            : <><IconSparkles size={18} stroke={2} aria-hidden="true" /> Generate copy</>}
+        </button>
+      </div>
     </div>
 
     {/* Add New Client Modal */}

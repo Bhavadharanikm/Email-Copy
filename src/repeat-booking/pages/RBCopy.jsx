@@ -157,7 +157,7 @@ export default function RBCopy() {
         </p>
       </div>
 
-      <div style={{ ...COLS, marginBottom: 18, position: 'sticky', top: 0, zIndex: 5,
+      <div style={{ ...COLS, marginBottom: 18, position: 'sticky', top: 'calc(var(--hgm-nav-h) + var(--wf-step-h))', zIndex: 5,
                     background: t.dark ? 'rgba(17,17,20,0.92)' : 'rgba(247,248,250,0.92)', paddingTop: 6, paddingBottom: 6 }}>
         {vars.map((v, i) => {
           const on = i === picked

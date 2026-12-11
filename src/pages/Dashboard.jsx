@@ -1,103 +1,109 @@
-import { useState } from 'react'
+/**
+ * Home — the launchpad (design option A, Dec 2026).
+ *
+ * Four doors into the studio, then the latest saved weekly emails so work can
+ * be picked up again in one click. HGM design system: neutral canvas, white
+ * cards with a hairline border, brand blue only on icons and links.
+ */
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { IconMail, IconRoute, IconRepeat, IconFolder, IconArrowRight } from '@tabler/icons-react'
 import { useCampaignStore } from '../store/campaignStore'
-import {
-  IconBuildingStore, IconFileDescription, IconSparkles, IconPhoto,
-  IconDeviceDesktop, IconCircleCheck, IconSend, IconBell,
-  IconCircle,
-} from '@tabler/icons-react'
-import HeroGeometric from '../components/ui/hero-geometric'
-import { useTheme } from '../context/ThemeContext'
+import { useAuth } from '../context/AuthContext'
+import { weeklyEmails } from '../lib/api'
 
-const STEPS = [
-  { n:'01', label:'Select Client',     desc:'Choose the brand',          Icon: IconBuildingStore   },
-  { n:'02', label:'Write Brief',       desc:'Define the campaign',       Icon: IconFileDescription },
-  { n:'03', label:'AI Generates Copy', desc:'Claude writes 3 versions',  Icon: IconSparkles        },
-  { n:'04', label:'Pick Images',       desc:'Pull from media library',   Icon: IconPhoto           },
-  { n:'05', label:'Live Preview',      desc:'Review the email',          Icon: IconDeviceDesktop   },
-  { n:'06', label:'Team Approval',     desc:'Sign off before sending',   Icon: IconCircleCheck     },
-  { n:'07', label:'Push to GHL',       desc:'Publish to GoHighLevel',    Icon: IconSend            },
-  { n:'08', label:'Notify Team',       desc:'Alert via chat',            Icon: IconBell            },
-]
+const startOfWeek = () => {
+  const d = new Date(); const day = (d.getDay() + 6) % 7   // Monday
+  d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - day); return d
+}
 
-function StepCard({ n, label, desc, Icon, dark }) {
-  const [hovered, setHovered] = useState(false)
-  const accentColor  = dark ? '#f59e0b' : '#3b82f6'
-  const dotColor     = dark ? 'rgba(255,255,255,0.2)' : '#d1d5db'
-  const numColor     = dark ? 'rgba(255,255,255,0.2)' : '#d1d5db'
-  const iconColor    = hovered ? accentColor : (dark ? 'rgba(255,255,255,0.3)' : '#9ca3af')
-  const labelColor   = dark ? 'rgba(255,255,255,0.85)' : '#111827'
-  const descColor    = dark ? 'rgba(255,255,255,0.3)' : '#9ca3af'
-  const cardBg       = dark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.72)'
-  const borderColor  = hovered
-    ? (dark ? 'rgba(255,255,255,0.15)' : 'rgba(59,130,246,0.25)')
-    : (dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
+const ago = (iso) => {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  if (mins < 60) return `${Math.max(mins, 1)}m ago`
+  const hrs = Math.round(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  const days = Math.round(hrs / 24)
+  return days < 7 ? `${days}d ago` : new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
 
+function DoorCard({ Icon, title, desc, meta, onClick }) {
   return (
-    <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        background: cardBg,
-        border: `1px solid ${borderColor}`,
-        borderRadius: 14,
-        padding: '14px 14px 16px',
-        cursor: 'pointer',
-        transition: 'all 0.2s ease',
-        transform: hovered ? 'translateY(-2px)' : 'none',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-        boxShadow: hovered ? (dark ? '0 8px 32px rgba(0,0,0,0.4)' : '0 8px 32px rgba(59,130,246,0.1)') : 'none',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-        <IconCircle size={10} color={dotColor} fill={dotColor} stroke={0} />
-        <span style={{ fontSize: 13, fontWeight: 500, color: numColor, letterSpacing: '-0.01em' }}>{n}</span>
-      </div>
-      <div style={{ marginBottom: 14 }}>
-        <Icon size={22} color={iconColor} stroke={1.5} />
-      </div>
-      <div style={{ fontSize: 13, fontWeight: 700, color: labelColor, marginBottom: 4, letterSpacing: '-0.01em' }}>{label}</div>
-      <div style={{ fontSize: 11.5, color: descColor, lineHeight: 1.5 }}>{desc}</div>
-    </div>
+    <button type="button" onClick={onClick} className="hgm-door">
+      <span className="hgm-door-icon"><Icon size={20} stroke={2} aria-hidden="true" /></span>
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, flex: 1 }}>
+        <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--hgm-text)' }}>{title}</span>
+        <span style={{ fontSize: 14, color: 'var(--hgm-text-3)', lineHeight: '20px' }}>{desc}</span>
+        {meta && <span style={{ fontSize: 13, color: 'var(--hgm-text-4)', marginTop: 4 }}>{meta}</span>}
+      </span>
+      <IconArrowRight size={18} stroke={2} className="hgm-door-arrow" aria-hidden="true" />
+    </button>
   )
 }
 
 export default function Dashboard() {
   const navigate      = useNavigate()
   const resetCampaign = useCampaignStore((s) => s.resetCampaign)
-  const { theme }     = useTheme()
-  const dark          = theme === 'dark'
+  const { user }      = useAuth()
+  const [recent, setRecent] = useState(null)   // null while loading
 
-  function startNew() {
+  useEffect(() => {
+    let gone = false
+    weeklyEmails('').then(({ emails }) => { if (!gone) setRecent(emails || []) }).catch(() => { if (!gone) setRecent([]) })
+    return () => { gone = true }
+  }, [])
+
+  const firstName = String(user?.name || '').split(/\s+/)[0]
+  const weekStart = startOfWeek()
+  const thisWeek  = (recent || []).filter(e => new Date(e.createdAt) >= weekStart).length
+
+  function startWeekly() {
     resetCampaign()
     navigate('/campaign/new')
   }
 
   return (
-    <div>
+    <div style={{ maxWidth: 1040, margin: '0 auto', padding: '40px 32px 64px' }}>
+      <h1 style={{ fontSize: 30, lineHeight: '38px', fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--hgm-text)', margin: 0 }}>
+        {firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
+      </h1>
+      <p style={{ fontSize: 16, color: 'var(--hgm-text-3)', margin: '6px 0 28px' }}>
+        Start a new email or pick up where you left off.
+      </p>
 
-      {/* Hero */}
-      <HeroGeometric
-        onStart={startNew}
-        onWelcomeFlow={() => navigate('/welcome-flow')}
-        onRepeatBooking={() => navigate('/repeat-booking')}
-        onSavedEmails={() => navigate('/campaign/saved')}
-      />
-
-      {/* Cards section */}
-      <div style={{
-        background: 'transparent',
-        borderTop: `1px solid ${dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'}`,
-        padding: '16px 0 32px',
-      }}>
-        <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 28px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }}>
-            {STEPS.map(s => <StepCard key={s.n} {...s} dark={dark} />)}
-          </div>
-        </div>
+      <div className="hgm-doors">
+        <DoorCard Icon={IconMail} title="Weekly email" desc="Write, design and push one email to GHL."
+          meta={recent ? `${thisWeek} saved this week` : ' '} onClick={startWeekly} />
+        <DoorCard Icon={IconRoute} title="Welcome flow" desc="The nine-email series for a new client."
+          onClick={() => navigate('/welcome-flow')} />
+        <DoorCard Icon={IconRepeat} title="Repeat booking" desc="Three emails that bring past guests back."
+          onClick={() => navigate('/repeat-booking')} />
+        <DoorCard Icon={IconFolder} title="Saved emails" desc="Find any weekly email by code, client or subject."
+          onClick={() => navigate('/campaign/saved')} />
       </div>
 
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', margin: '40px 0 12px' }}>
+        <h2 style={{ fontSize: 18, fontWeight: 600, color: 'var(--hgm-text)', margin: 0 }}>Recent weekly emails</h2>
+        <button type="button" className="hgm-link" onClick={() => navigate('/campaign/saved')}>View all</button>
+      </div>
+
+      <div style={{ background: 'var(--hgm-surface)', border: '1px solid var(--hgm-border)', borderRadius: 12, boxShadow: 'var(--hgm-shadow-xs)', overflow: 'hidden' }}>
+        {recent === null && <div style={{ padding: '16px 20px', fontSize: 14, color: 'var(--hgm-text-4)' }}>Loading…</div>}
+        {recent && !recent.length && <div style={{ padding: '16px 20px', fontSize: 14, color: 'var(--hgm-text-3)' }}>Saved weekly emails show up here.</div>}
+        {(recent || []).slice(0, 6).map((e, i) => (
+          <button key={e.id} type="button" className="hgm-row" style={{ borderTop: i ? '1px solid var(--hgm-border)' : 'none' }}
+            onClick={() => navigate(`/campaign/saved/${e.code}`)}>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, flex: 1, textAlign: 'left' }}>
+              <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--hgm-text)' }}>
+                {e.clientName}{e.templateLabel ? <span style={{ color: 'var(--hgm-text-4)', fontWeight: 400 }}> · {String(e.templateLabel).replace(/^✅\s*/, '')}</span> : null}
+              </span>
+              <span style={{ fontSize: 13, color: 'var(--hgm-text-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.subjectLine || 'No subject yet'}</span>
+            </span>
+            <span className={e.status === 'pushed' ? 'hgm-badge hgm-badge-success' : 'hgm-badge'}>{e.status === 'pushed' ? 'Pushed' : 'Draft'}</span>
+            <span style={{ fontFamily: "'Roboto Mono', ui-monospace, monospace", fontSize: 12, color: 'var(--hgm-text-4)', width: 64, textAlign: 'right' }}>{e.code}</span>
+            <span style={{ fontSize: 13, color: 'var(--hgm-text-4)', width: 72, textAlign: 'right' }}>{ago(e.updatedAt)}</span>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

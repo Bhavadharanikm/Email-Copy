@@ -2,7 +2,7 @@ import { Outlet, NavLink, useNavigate, useLocation, matchPath } from 'react-rout
 import { motion, AnimatePresence } from 'framer-motion'
 import { useState, useRef, useEffect } from 'react'
 import { useCampaignStore } from '../store/campaignStore'
-import { IconDiamond, IconSun, IconMoon, IconMessageCircle, IconCalendar, IconX, IconCheck, IconLogout, IconDeviceTv } from '@tabler/icons-react'
+import { IconMessageCircle, IconX, IconCheck, IconLogout, IconDeviceTv, IconPlus } from '@tabler/icons-react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { submitFeedback, submitWfFeedback } from '../lib/api'
@@ -212,37 +212,11 @@ function FeedbackModal({ dark, onClose, subtitle = 'Flag a section for revision'
 }
 
 /* ─── Floating pill shape ─────────────────────────────────────── */
-function BgShape({ className, delay = 0, width = 260, height = 55, rotate = 0, gradient }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: -60, rotate: rotate - 10 }}
-      animate={{ opacity: 1, y: 0, rotate }}
-      transition={{ duration: 2.4, delay, ease: [0.23, 0.86, 0.39, 0.96], opacity: { duration: 1.4 } }}
-      className={`absolute pointer-events-none ${className}`}
-    >
-      <motion.div
-        animate={{ y: [0, 14, 0] }}
-        transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
-        style={{ width, height }}
-        className="relative"
-      >
-        <div className={[
-          'absolute inset-0 rounded-full',
-          'bg-gradient-to-r to-transparent',
-          gradient,
-          'backdrop-blur-[2px] border-2 border-white/[0.15]',
-          'shadow-[0_8px_32px_0_rgba(255,255,255,0.08)]',
-        ].join(' ')} />
-      </motion.div>
-    </motion.div>
-  )
-}
-
 export default function Layout() {
   const resetCampaign = useCampaignStore((s) => s.resetCampaign)
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const { theme, toggle } = useTheme()
+  const { theme } = useTheme()
   const { user, logout } = useAuth()
   const dark = theme === 'dark'
   const [feedbackOpen, setFeedbackOpen]         = useState(false)
@@ -338,125 +312,50 @@ export default function Layout() {
     navigate('/campaign/new')
   }
 
-  /* ── Shape sets ── */
-  const shapes = dark
-    ? [
-        { delay: 0.2, width: 300, height: 65,  rotate: 12,  gradient: 'from-amber-500/[0.13]',  className: 'left-[-3%]  top-[18%]'    },
-        { delay: 0.4, width: 220, height: 50,  rotate: -15, gradient: 'from-orange-500/[0.12]', className: 'right-[-2%] top-[42%]'   },
-        { delay: 0.3, width: 160, height: 38,  rotate: -8,  gradient: 'from-yellow-500/[0.12]', className: 'left-[6%]   bottom-[18%]' },
-        { delay: 0.5, width: 120, height: 30,  rotate: 20,  gradient: 'from-amber-400/[0.16]',  className: 'right-[14%] top-[7%]'    },
-        { delay: 0.6, width: 85,  height: 22,  rotate: -25, gradient: 'from-orange-300/[0.12]', className: 'left-[22%]  top-[5%]'    },
-        { delay: 0.7, width: 180, height: 44,  rotate: 8,   gradient: 'from-amber-500/[0.1]',   className: 'right-[4%]  bottom-[22%]' },
-      ]
-    : [
-        { delay: 0.2, width: 300, height: 65,  rotate: 12,  gradient: 'from-blue-400/[0.13]',   className: 'left-[-3%]  top-[18%]'    },
-        { delay: 0.4, width: 220, height: 50,  rotate: -15, gradient: 'from-indigo-400/[0.12]', className: 'right-[-2%] top-[42%]'   },
-        { delay: 0.3, width: 160, height: 38,  rotate: -8,  gradient: 'from-sky-400/[0.12]',    className: 'left-[6%]   bottom-[18%]' },
-        { delay: 0.5, width: 120, height: 30,  rotate: 20,  gradient: 'from-blue-300/[0.16]',   className: 'right-[14%] top-[7%]'    },
-        { delay: 0.6, width: 85,  height: 22,  rotate: -25, gradient: 'from-indigo-300/[0.12]', className: 'left-[22%]  top-[5%]'    },
-        { delay: 0.7, width: 180, height: 44,  rotate: 8,   gradient: 'from-blue-400/[0.1]',    className: 'right-[4%]  bottom-[22%]' },
-      ]
-
   return (
     <div style={{
       minHeight: '100vh',
       display: 'flex',
       flexDirection: 'column',
-      background: dark ? '#0a0a0a' : '#ffffff',
-      overflowX: 'hidden',
+      background: 'var(--hgm-canvas)',
+      /* clip, not hidden: hidden makes this box a scroll container, which
+         stopped the sticky header (and any sticky panel) from sticking */
+      overflowX: 'clip',
       position: 'relative',
-      transition: 'background 0.3s ease',
     }}>
 
-      {/* ── Global background glow ── */}
-      <div
-        className={`fixed inset-0 pointer-events-none blur-3xl ${dark
-          ? 'bg-gradient-to-br from-amber-500/[0.05] via-transparent to-orange-500/[0.05]'
-          : 'bg-gradient-to-br from-blue-100/70 via-white/20 to-indigo-100/50'}`}
-        style={{ zIndex: 0 }}
-      />
-
-      {/* ── Global floating shapes ── */}
-      <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 0 }}>
-        {shapes.map((s, i) => <BgShape key={i} {...s} />)}
-      </div>
-
-      {/* ── Nav ── */}
-      <nav style={{
+      {/* ── Nav: flat white bar, hairline border (HGM design system) ── */}
+      <nav className="hgm-nav" style={{
         position: 'sticky', top: 0, zIndex: 50,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '16px 28px',
-        borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)'}`,
-        background: dark ? 'rgba(10,10,10,0.80)' : 'rgba(255,255,255,0.80)',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
-        transition: 'background 0.3s ease, border-color 0.3s ease',
+        display: 'flex', alignItems: 'center',
+        background: 'var(--hgm-surface)',
+        borderBottom: '1px solid var(--hgm-border)',
       }}>
-        {/* Logo */}
-        <NavLink to="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
-          <img src="/logo.png" alt="" style={{ height: 48, width: 'auto', display: 'block' }} />
+        <NavLink to="/" aria-label="Home" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flex: 'none' }}>
+          {/* Gem mark plus typeset name (HGM lockup); the wordmark PNG's gem had a soft two-tone halo */}
+          <img src="/hgm-gem.png" alt="" width="26" height="24" style={{ height: 24, width: 'auto', display: 'block' }} />
+          <span style={{ marginLeft: 8, fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--hgm-text)', whiteSpace: 'nowrap' }}>HiddenGem Media</span>
         </NavLink>
 
-        {/* Right side */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2, flex: 'none' }}>
+          <NavLink to="/" end className="hgm-nav-link">Home</NavLink>
+          <NavLink to="/campaign/saved" className="hgm-nav-link">Saved emails</NavLink>
+          <NavLink to="/calendar" className="hgm-nav-link">Calendar</NavLink>
+        </div>
 
-          {/* Theme toggle */}
-          <button
-            onClick={toggle}
-            title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-            style={{
-              width: 36, height: 36, borderRadius: 10,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: dark ? 'rgba(255,255,255,0.06)' : '#f3f4f6',
-              border: dark ? '1px solid rgba(255,255,255,0.1)' : '1px solid #e5e7eb',
-              cursor: 'pointer', transition: 'all 0.18s',
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.12)' : '#e5e7eb'}
-            onMouseLeave={e => e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.06)' : '#f3f4f6'}
-          >
-            {dark
-              ? <IconSun  size={16} color="rgba(255,255,255,0.7)" stroke={1.8} />
-              : <IconMoon size={16} color="#6b7280"               stroke={1.8} />
-            }
-          </button>
+        <div style={{ flex: 1 }} />
 
-          {/* Calendar button */}
-          <button
-            onClick={handleCalendar}
-            title="Content Calendar"
-            style={{
-              width: 36, height: 36, borderRadius: 10,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: dark ? 'rgba(255,255,255,0.06)' : '#f3f4f6',
-              border: dark ? '1px solid rgba(255,255,255,0.1)' : '1px solid #e5e7eb',
-              cursor: 'pointer', transition: 'all 0.18s',
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.12)' : '#e5e7eb'}
-            onMouseLeave={e => e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.06)' : '#f3f4f6'}
-          >
-            <IconCalendar size={16} color={dark ? 'rgba(255,255,255,0.7)' : '#6b7280'} stroke={1.8} />
-          </button>
-
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}>
           {/* Feedback button */}
           <div style={{ position: 'relative' }}>
             <button
               onClick={() => setFeedbackOpen(o => !o)}
               title="Leave feedback"
-              style={{
-                width: 36, height: 36, borderRadius: 10,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: feedbackOpen
-                  ? (dark ? 'rgba(245,158,11,0.15)' : '#eff6ff')
-                  : (dark ? 'rgba(255,255,255,0.06)' : '#f3f4f6'),
-                border: feedbackOpen
-                  ? `1px solid ${dark ? 'rgba(245,158,11,0.4)' : '#bfdbfe'}`
-                  : `1px solid ${dark ? 'rgba(255,255,255,0.1)' : '#e5e7eb'}`,
-                cursor: 'pointer', transition: 'all 0.18s',
-              }}
-              onMouseEnter={e => { if (!feedbackOpen) e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.12)' : '#e5e7eb' }}
-              onMouseLeave={e => { if (!feedbackOpen) e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.06)' : '#f3f4f6' }}
+              aria-label="Leave feedback"
+              className="hgm-icon-btn"
+              style={{ ...(feedbackOpen ? { color: 'var(--hgm-brand)', background: 'var(--hgm-brand-50)' } : {}) }}
             >
-              <IconMessageCircle size={16} color={feedbackOpen ? (dark ? '#f59e0b' : '#3b82f6') : (dark ? 'rgba(255,255,255,0.7)' : '#6b7280')} stroke={1.8} />
+              <IconMessageCircle size={18} stroke={2} aria-hidden="true" />
             </button>
             <AnimatePresence>
               {feedbackOpen && (inWelcomeFlow
@@ -474,26 +373,19 @@ export default function Layout() {
             </AnimatePresence>
           </div>
 
+
           {/* The other half of the studio. One Google account opens both, so
               whoever is signed in here is already signed in there. */}
-          <a
-            href="https://competitor-video-analyser.vercel.app/"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Open the Video Analyser"
-            style={{
-              display: 'flex', alignItems: 'center', gap: 7,
-              padding: '7px 13px', borderRadius: 10, textDecoration: 'none',
-              background: '#3b82f6', border: '1px solid #3b82f6',
-              fontSize: 13, fontWeight: 600, color: '#ffffff',
-              fontFamily: 'Inter, sans-serif', whiteSpace: 'nowrap', transition: 'all 0.18s',
-            }}
-            onMouseEnter={e => { e.currentTarget.style.background = '#2563eb'; e.currentTarget.style.borderColor = '#2563eb' }}
-            onMouseLeave={e => { e.currentTarget.style.background = '#3b82f6'; e.currentTarget.style.borderColor = '#3b82f6' }}
-          >
-            <IconDeviceTv size={16} stroke={1.8} />
-            Video Analyser
+          <a href="https://competitor-video-analyser.vercel.app/" target="_blank" rel="noopener noreferrer"
+            title="Open the Video Analyser" aria-label="Open the Video Analyser" className="hgm-btn hgm-btn-secondary">
+            <IconDeviceTv size={18} stroke={2} aria-hidden="true" />
+            <span className="hgm-hide-narrow">Video Analyser</span>
           </a>
+
+          <button onClick={handleNewCampaign} className="hgm-btn hgm-btn-primary">
+            <IconPlus size={18} stroke={2} aria-hidden="true" />
+            New campaign
+          </button>
 
           {/* Logged-in user chip */}
           {user && (
@@ -505,22 +397,15 @@ export default function Layout() {
                   onClick={() => setUserMenuOpen(v => !v)}
                   title={user.name}
                   aria-label={`Signed in as ${user.name}`}
-                  style={{
-                    width: 36, height: 36, borderRadius: 10, padding: 0,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    background: dark ? 'rgba(255,255,255,0.06)' : '#f3f4f6',
-                    border: dark ? '1px solid rgba(255,255,255,0.1)' : '1px solid #e5e7eb',
-                    cursor: 'pointer', fontFamily: 'Inter, sans-serif', transition: 'all 0.18s',
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.12)' : '#e5e7eb'}
-                  onMouseLeave={e => e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.06)' : '#f3f4f6'}
+                  className="hgm-icon-btn"
+                  style={{ borderRadius: '50%', padding: 0 }}
                 >
                   <div style={{
-                    width: 22, height: 22, borderRadius: '50%',
-                    background: dark ? 'rgba(245,158,11,0.2)' : 'rgba(59,130,246,0.15)',
+                    width: 38, height: 38, borderRadius: '50%',
+                    background: 'var(--hgm-brand-50)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 11, fontWeight: 700,
-                    color: dark ? '#f59e0b' : '#3b82f6',
+                    fontSize: 14, fontWeight: 600,
+                    color: 'var(--hgm-brand)',
                   }}>
                     {user.name?.charAt(0).toUpperCase()}
                   </div>
@@ -585,24 +470,6 @@ export default function Layout() {
           )}
 
 
-          {/* New Campaign */}
-          <button
-            onClick={handleNewCampaign}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              background: dark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.85)',
-              color: dark ? '#fff' : '#111827',
-              fontFamily: 'Inter, sans-serif', fontSize: 13, fontWeight: 600,
-              padding: '9px 20px', borderRadius: 10,
-              border: dark ? '1.5px solid rgba(255,255,255,0.12)' : '1.5px solid #e5e7eb',
-              cursor: 'pointer', transition: 'all 0.18s',
-              backdropFilter: 'blur(8px)',
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.13)' : '#f0f4ff'}
-            onMouseLeave={e => e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.85)'}
-          >
-            + New Campaign
-          </button>
         </div>
       </nav>
 
@@ -611,12 +478,6 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      {/* ── Footer ── */}
-      <div style={{ position: 'relative', zIndex: 1, padding: '0 28px 22px', textAlign: 'center' }}>
-        <p style={{ fontSize: 11, color: dark ? 'rgba(255,255,255,0.2)' : '#c4c9d4', fontWeight: 400, letterSpacing: '0.02em' }}>
-          Hidden Gem Media · Email Production Studio
-        </p>
-      </div>
 
       {/* Delete Client Modal */}
       {showDeleteClient && (
