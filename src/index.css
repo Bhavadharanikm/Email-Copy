@@ -373,3 +373,5 @@ textarea.hgm-input { resize: vertical; min-height: 140px; }
 .hgm-copy-done { color: #067647; border-color: #ABEFC6; background: #ECFDF3; }
 .hgm-copy-failed { color: #B42318; }
 @media (max-width: 560px) { .ap-summary { grid-template-columns: minmax(0, 1fr) auto; } .ap-summary dt { grid-column: 1 / -1; margin-bottom: -10px; } }
+.ap-actions-split { justify-content: space-between; align-items: center; }
+.ap-status { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
