@@ -34,6 +34,7 @@ const SANS_HINTS = [
   'nunito', 'avenir', 'gill', 'proxima', 'gotham', 'verdana', 'tahoma', 'segoe', 'josefin', 'oswald', 'karla',
   'manrope', 'outfit', 'figtree', 'sora', 'rubik', 'mulish', 'quicksand', 'cabin', 'barlow', 'ubuntu', 'archivo',
   'jost', 'jakarta', 'red hat', 'trebuchet', 'century gothic', 'brandon', 'neue', 'grotesk', 'grotesque', 'gothic',
+  'spezia', 'cocogoose',
 ]
 const MONO_HINTS   = ['mono', 'courier', 'consolas', 'menlo']
 const SCRIPT_HINTS = ['script', 'dancing', 'pacifico', 'great vibes', 'allura', 'satisfy', 'parisienne', 'sacramento', 'cursive', 'handwriting', 'brush']
