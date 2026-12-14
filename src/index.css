@@ -250,6 +250,8 @@ textarea.hgm-input { resize: vertical; min-height: 140px; }
 .ip-thumb-action:focus-visible { outline: none; box-shadow: var(--hgm-focus); }
 .ip-slot-label { font-size: 13px; font-weight: 600; color: var(--hgm-text-2); margin-top: 6px; }
 .ip-slot-sub { font-size: 12px; color: var(--hgm-text-4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* What an empty slot is for: shown in full, wrapping onto a second line if it needs one. File names stay on one line. */
+.ip-slot-desc { white-space: normal; overflow: visible; line-height: 16px; }
 
 .ip-library { padding: 20px; }
 .ip-crumbs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }

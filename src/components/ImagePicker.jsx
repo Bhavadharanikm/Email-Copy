@@ -201,7 +201,7 @@ export default function ImagePicker() {
                   )}
                 </div>
                 <div className="ip-slot-label">{slot.label}</div>
-                <div className="ip-slot-sub" title={img ? img.name : undefined}>{img ? nice(img.name) : slot.desc}</div>
+                <div className={img ? 'ip-slot-sub' : 'ip-slot-sub ip-slot-desc'} title={img ? img.name : undefined}>{img ? nice(img.name) : slot.desc}</div>
               </div>
             )
           })}
