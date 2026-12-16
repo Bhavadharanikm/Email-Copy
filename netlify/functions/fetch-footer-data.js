@@ -19,6 +19,7 @@
  */
 import { withAuth } from './_auth.js'
 import { createSign } from 'crypto'
+import { findBrandRow } from './_brandRow.js'
 
 /* One spreadsheet for every email flow: "Email, Reel, Carousel & Story Automation". */
 const SPREADSHEET_ID = '1Bw-tihbhF0EQzqEoYyLf7NLjhTnrAJPe_Yxqe17znxQ'
@@ -77,9 +78,7 @@ const rawHandler = async (event) => {
     const data = await res.json()
     const rows = (data.values || []).slice(1) // skip header row
 
-    // Find the matching row (case-insensitive trim)
-    const nameNorm = clientName.trim().toLowerCase()
-    const row = rows.find(r => (r[0] || '').trim().toLowerCase() === nameNorm)
+    const row = await findBrandRow(rows, clientName)
 
     if (!row) {
       // Return empty but valid object — templates will just use fallback styles

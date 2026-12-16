@@ -10,6 +10,7 @@
  * to copy-callback, which stores it in copy_jobs under that job id.
  */
 import { randomUUID, createSign } from 'crypto'
+import { findBrandRow } from './_brandRow.js'
 
 /* One spreadsheet for every email flow: "Email, Reel, Carousel & Story Automation". */
 const SPREADSHEET_ID = '1Bw-tihbhF0EQzqEoYyLf7NLjhTnrAJPe_Yxqe17znxQ'
@@ -50,8 +51,7 @@ export async function fetchBrandData(clientName) {
 
     const data  = await res.json()
     const rows  = (data.values || []).slice(1)
-    const norm  = clientName.trim().toLowerCase()
-    const row   = rows.find(r => (r[0] || '').trim().toLowerCase() === norm)
+    const row   = await findBrandRow(rows, clientName)
     if (!row) return null
 
     return {

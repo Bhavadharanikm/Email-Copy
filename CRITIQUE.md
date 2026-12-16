@@ -36,6 +36,7 @@ shape — *Symptom → What we did → Why it broke → Fix → How to check*. K
 | In Outlook on Windows only: hero shows twice side by side, or the footer logo is huge | [18. Word ignores display:none and CSS image sizes](#18-hero-twice-or-giant-logo-in-windows-outlook) |
 | White or Black turns a two-tone logo into one solid shape | [19. Recolouring flattens the logo](#19-white-or-black-flattens-a-two-tone-logo) |
 | A client was added but is missing from another page or the Admin board's Email tab | [20. Three client lists](#20-a-client-added-on-one-page-is-missing-from-another) |
+| An email has pink buttons, a black page and social icons that open Instagram's home page | [21. No brand row under that name](#21-pink-buttons-and-a-made-up-footer) |
 
 ---
 
@@ -567,6 +568,28 @@ whichever lists lack the client, matched by GHL location, and never adds one twi
 ### How to check
 Add the same client on both pages: one row in each list. If one list fails to save, the
 form says so, and adding the client again repairs it.
+
+---
+
+## 21. Pink buttons and a made-up footer
+
+### Symptom
+Arca's weekly email WS89MW (Dec 2026): pink buttons on a near-black page, tan subheads, and
+Instagram, Facebook and TikTok icons that only open those sites' home pages.
+
+### Why it broke
+That is `mockFooter` in TemplatePreview, used when the brand sheet has no row for the
+client's name. Arca is in `Email_Client_API` twice for one GHL location, as "Arca Roatan"
+and "Arca Boutique Hotel"; the sheet has only the second. The Admin pickup took the first
+name for the location, so the brand lookup found nothing.
+
+### Fix
+`_brandRow.js` also tries the other names of the same GHL location, and `board-pickup.js`
+uses the name the request was made for. A client with no row at all still gets the mock.
+
+### How to check
+In the rendered HTML, search for `#e84b8a` or `href="https://www.instagram.com/"`. Neither
+should be there. Buttons are baked, so run Generate Images again after fixing the branding.
 
 ---
 

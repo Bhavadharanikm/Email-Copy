@@ -53,10 +53,14 @@ async function studio(path) {
 }
 
 /* The client exactly as the studio's client list (clients.js) shapes it: the
-   id is its position in that list, which is what a saved draft refers to. */
-async function clientFor(locationId) {
+   id is its position in that list, which is what a saved draft refers to. A
+   location listed under two names (Arca Roatan, Arca Boutique Hotel) gives the
+   one the request was made for, since the brand sheet goes by that name. */
+export async function clientFor(locationId, name = '') {
   const rows = await studio('Email_Client_API?select=id,client_name,location_id,logo_url,is_active&order=id.asc')
-  const i = rows.findIndex(r => r.location_id === locationId)
+  const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase()
+  const named = rows.findIndex(r => r.location_id === locationId && same(r.client_name, name))
+  const i = named >= 0 ? named : rows.findIndex(r => r.location_id === locationId)
   if (i < 0) throw new Error(`No studio client has GHL location ${locationId}`)
   const r = rows[i]
   return {
@@ -135,7 +139,7 @@ async function finish(row) {
 
   if (!(await boardDb.claimFinish(row.id, jobId))) return 'saving elsewhere'
   try {
-    const client    = await clientFor(row.location_id)
+    const client    = await clientFor(row.location_id, row.client_name)
     const brandData = await fetchBrandData(promptClientName(row.prompt) || client.name)
     const state     = draftState({ client, row, brandData, copy: job.copy })
     const who       = row.requested_by || 'admin-board'
@@ -159,7 +163,7 @@ async function finish(row) {
 
 async function start(row) {
   try {
-    const client = await clientFor(row.location_id)
+    const client = await clientFor(row.location_id, row.client_name)
     const prompt = String(row.prompt || '').trim()
     if (!prompt) throw new Error('The request has no prompt')
     const named = promptClientName(prompt)
