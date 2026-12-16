@@ -56,6 +56,7 @@ import { recommendTemplate, analyzeImageFocal, htmlToImage, fetchFooterData, sen
 import { IconLoader2, IconPhotoSpark, IconZoomOut, IconZoomIn, IconArrowLeft, IconArrowRight, IconArrowUp, IconArrowDown, IconArrowsVertical, IconArrowsHorizontal, IconMinus, IconPlus, IconChevronDown } from '@tabler/icons-react'
 import { applyBrandFonts } from '../lib/brandFonts'
 import { hideFromOutlook, outlookHarden } from '../lib/outlookSafe'
+import { footerLogoAlt } from '../lib/footerLogoAlts'
 
 /* ─────────────────────── shared email-client header ─────────────────────── */
 function emailClientHeader({ client, copy }) {
@@ -355,7 +356,11 @@ function buildFooter(client, footerData = null, options = {}) {
      than the 600px column and stretch the whole email, so the height drops
      until the logo fits inside the footer's padding. */
   const FOOTER_LOGO_MAX_W = 520
-  const footerLogoRatio = fd.footerLogoDims?.w && fd.footerLogoDims?.h ? fd.footerLogoDims.w / fd.footerLogoDims.h : 0
+  /* A client's own artwork for this button (footerLogoAlts) is drawn as it is:
+     its own proportions, no recolouring, and not faded. */
+  const altLogo        = fd.footerLogoAlt || null
+  const footerLogoDims = altLogo || fd.footerLogoDims
+  const footerLogoRatio = footerLogoDims?.w && footerLogoDims?.h ? footerLogoDims.w / footerLogoDims.h : 0
   const footerLogoH    = footerLogoRatio
     ? Math.min(fd.footerLogoSize || 56, Math.floor(FOOTER_LOGO_MAX_W / footerLogoRatio))
     : (fd.footerLogoSize || 56)
@@ -364,10 +369,10 @@ function buildFooter(client, footerData = null, options = {}) {
     : ''
   /* A baked PNG replaces the filter: Gmail and Outlook drop CSS filters, so a
      recoloured logo only reaches them as an image. */
-  const footerLogoSrc    = (logoColorOpt !== 'original' && fd.footerLogoBakedUrl) ? fd.footerLogoBakedUrl : logoUrl
+  const footerLogoSrc    = (logoColorOpt !== 'original' && fd.footerLogoBakedUrl) ? fd.footerLogoBakedUrl : (altLogo?.src || logoUrl)
   const footerLogoCss    = footerLogoSrc === logoUrl ? footerLogoFilter : 'none'
   const logoHtml = logoUrl
-    ? `<div style="margin:0 0 20px;text-align:center">${logoBox}<img class="w5-footer-logo" src="${footerLogoSrc}" alt="${name}"${footerLogoAttr} style="height:${footerLogoH}px;width:auto;max-width:100%;object-fit:contain;display:inline-block;filter:${footerLogoCss};opacity:${fd.footerLogoBox ? 1 : .8};"/>${logoBox ? '</span>' : ''}</div>`
+    ? `<div style="margin:0 0 20px;text-align:center">${logoBox}<img class="w5-footer-logo" src="${footerLogoSrc}" alt="${name}"${footerLogoAttr} style="height:${footerLogoH}px;width:auto;max-width:100%;object-fit:contain;display:inline-block;filter:${footerLogoCss};opacity:${fd.footerLogoBox || altLogo ? 1 : .8};"/>${logoBox ? '</span>' : ''}</div>`
     : `<div style="margin:0 0 20px;${sysName}font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${textCol};font-family:Arial,sans-serif">${name}</div>`
 
   const contactParts = [
@@ -4660,6 +4665,9 @@ export default function TemplatePreview({ pulseGenBtn = false, welcomeFlow = fal
      filter that recolours it live, so a white or black logo is baked once per
      logo and colour and the email carries the PNG. */
   const [footerLogoBaked, setFooterLogoBaked] = useState(null)
+  /* Set when this client has its own artwork for the button picked; null recolours the logo. */
+  const footerAlt     = footerLogoAlt(selectedClient?.ghl?.locationId, footerLogoColor)
+  const footerLogoKey = `${footerAlt?.id || selectedClient?.logoUrl}|${footerLogoColor}`
   const [footerLogoSize,  setFooterLogoSize]   = useState(56)   // bigger by default, so it rarely needs adjusting
   const [footerLogoBox,   setFooterLogoBox]    = useState(false) // white panel behind the footer logo, for the clients that need it
   /* The logo's own proportions, so the footer can carry HTML width/height
@@ -4842,8 +4850,8 @@ export default function TemplatePreview({ pulseGenBtn = false, welcomeFlow = fal
       : (tpl?.id === 42 || tpl?.id === 43) ? [!!tplUrls.card1, !!tplUrls.card2, !!tplUrls.card3, !!tplUrls.card4, !!tplUrls.card5]
       : [false, false, false]
     const effectiveFooterData = clientFooter
-      ? { ...clientFooter, logoColor: footerLogoColor, footerLogoSize, footerLogoBox, footerLogoDims: logoDims,
-          footerLogoBakedUrl: footerLogoBaked?.key === `${selectedClient?.logoUrl}|${footerLogoColor}` ? footerLogoBaked.url : '' }
+      ? { ...clientFooter, logoColor: footerLogoColor, footerLogoSize, footerLogoBox, footerLogoDims: logoDims, footerLogoAlt: footerAlt,
+          footerLogoBakedUrl: footerLogoBaked?.key === footerLogoKey ? footerLogoBaked.url : '' }
       : clientFooter
     console.log('[baseHtml] tplId:', tpl?.id, 'isHeroGenerated:', isHeroGenerated, 'tplUrls:', tplUrls, 'effectiveImages[4]:', effectiveImages?.[4], 'effectiveImages[5]:', effectiveImages?.[5])
     const effectiveCopy = generatedCopy ? withBoldMarks({ ...generatedCopy, headlineText: (generatedCopy.headlineText || '').replace(/\.$/, '') }) : generatedCopy
@@ -5121,19 +5129,20 @@ export default function TemplatePreview({ pulseGenBtn = false, welcomeFlow = fal
      Until it lands, the preview keeps the live filter so nothing flickers. */
   useEffect(() => {
     const logoUrl = selectedClient?.logoUrl
-    if (!logoUrl || footerLogoColor === 'original' || !logoDims?.w || !logoDims?.h) return
-    const key = `${logoUrl}|${footerLogoColor}`
+    const dims = footerAlt || logoDims
+    if (!logoUrl || footerLogoColor === 'original' || !dims?.w || !dims?.h) return
+    const key = footerLogoKey
     if (footerLogoBaked?.key === key) return
-    const H = 160, W = Math.round(H * logoDims.w / logoDims.h)
-    const filter = footerLogoColor === 'white' ? 'brightness(0) invert(1)' : 'brightness(0)'
+    const H = 160, W = Math.round(H * dims.w / dims.h)
+    const filter = footerAlt ? 'none' : footerLogoColor === 'white' ? 'brightness(0) invert(1)' : 'brightness(0)'
     let gone = false
     renderImage({
-      html: `<!DOCTYPE html><html><head><meta charset="UTF-8"/></head><body style="margin:0;background:transparent;"><img src="${logoUrl}" style="display:block;width:${W}px;height:${H}px;filter:${filter};"/></body></html>`,
+      html: `<!DOCTYPE html><html><head><meta charset="UTF-8"/></head><body style="margin:0;background:transparent;"><img src="${footerAlt?.src || logoUrl}" style="display:block;width:${W}px;height:${H}px;filter:${filter};"/></body></html>`,
       width: W, height: H, transparent: true,
     }).then(res => { if (!gone && res?.url) setFooterLogoBaked({ key, url: res.url }) })
       .catch(e => console.warn('[footer-logo] bake failed, live filter stays:', e.message))
     return () => { gone = true }
-  }, [selectedClient?.logoUrl, footerLogoColor, logoDims, renderImage])  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedClient?.logoUrl, footerLogoColor, footerAlt, logoDims, renderImage])  // eslint-disable-line react-hooks/exhaustive-deps
 
   // Week template image generation effect
   useEffect(() => {
