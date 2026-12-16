@@ -163,6 +163,7 @@ export const useWelcomeFlowStore = create(
         return data.match
       },
 
+      /** Adds the client to every list (Welcome Flow, weekly, Admin). Returns { id, failed }. */
       addClient: async (data) => {
         const res  = await authFetch('/.netlify/functions/wf-clients', {
           method: 'POST',
@@ -172,10 +173,11 @@ export const useWelcomeFlowStore = create(
         const body = await res.json()
         if (!res.ok) throw new Error(body.error || `Create failed (${res.status})`)
         set((s) => ({
-          clients: [...s.clients, body.client].sort((a, b) => a.name.localeCompare(b.name)),
+          /* It may already be listed: adding a client again opens it. */
+          clients: [...s.clients.filter(c => c.id !== body.client.id), body.client].sort((a, b) => a.name.localeCompare(b.name)),
           emails:  { ...s.emails, [body.client.id]: s.emails[body.client.id] || [] },
         }))
-        return body.client.id
+        return { id: body.client.id, failed: body.failed || [] }
       },
 
       updateClient: (id, patch) => set((s) => ({

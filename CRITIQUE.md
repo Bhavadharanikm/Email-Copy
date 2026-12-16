@@ -34,6 +34,8 @@ shape — *Symptom → What we did → Why it broke → Fix → How to check*. K
 | Weekly photo goes black at the edge when moved, or a weekly hero will not move at all | [16. Pixel shift instead of panning inside the photo](#16-weekly-photos-show-black-when-moved) |
 | Logo is black in the studio and GHL but white (original) in the test email | [17. CSS filter dropped by inboxes](#17-logo-colour-reverts-in-the-test-email) |
 | In Outlook on Windows only: hero shows twice side by side, or the footer logo is huge | [18. Word ignores display:none and CSS image sizes](#18-hero-twice-or-giant-logo-in-windows-outlook) |
+| White or Black turns a two-tone logo into one solid shape | [19. Recolouring flattens the logo](#19-white-or-black-flattens-a-two-tone-logo) |
+| A client was added but is missing from another page or the Admin board's Email tab | [20. Three client lists](#20-a-client-added-on-one-page-is-missing-from-another) |
 
 ---
 
@@ -521,6 +523,50 @@ Emails pushed before this keep the old HTML until opened and pushed again.
 In the rendered HTML, every `display:none` image sits inside the conditional comment
 and the footer logo `<img>` has `width="…" height="…"`. Only a Windows Outlook inbox
 proves it (Outlook for Mac and the web app render like a browser).
+
+---
+
+## 19. White or Black flattens a two-tone logo
+
+### Symptom
+Gooseberry Lodges (Dec 2026): the regular white logo disappears on the cream footer, and
+Black fills the house in solid, so the tree inside it is gone.
+
+### Why it broke
+White and Black recolour every visible pixel of the logo the same colour. A logo whose
+design depends on two tones loses the design.
+
+### Fix
+`src/lib/footerLogoAlts.js` holds a client's own artwork for one footer logo button, by
+GHL location. It is drawn as it is (no filter, not faded) and goes through the same footer
+logo bake, so the email carries a hosted PNG. Clients not listed recolour as before.
+
+### How to check
+Gooseberry Lodges, Adjust Design, Footer logo: Black shows navy and taupe with the tree
+visible; Original and White show the regular logo.
+
+---
+
+## 20. A client added on one page is missing from another
+
+### Symptom
+Nine Pines and Black Prong (Dec 2026) had their API keys in the studio and a welcome flow,
+but did not show in the Admin board's Email tab. Someone added Nine Pines again to fix it,
+which made a second copy in the studio.
+
+### Why it broke
+Clients live in three lists in three projects: `Email_Client_API` (studio, API key),
+`email_wf_clients` (Welcome Flow) and `weekly_clients` (Admin Email tab). Each Add client
+form wrote only its own, and `weekly_clients` got a row only when someone saved a folder
+link or website on the weekly page. Nothing checked for a client already there.
+
+### Fix
+Both forms go through `addClient()` in `netlify/functions/_clientLists.js`, which fills in
+whichever lists lack the client, matched by GHL location, and never adds one twice.
+
+### How to check
+Add the same client on both pages: one row in each list. If one list fails to save, the
+form says so, and adding the client again repairs it.
 
 ---
 

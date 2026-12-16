@@ -22,6 +22,15 @@ const DEV_PLACEHOLDER = {
   variationName: 'The Scene Setter',
 }
 
+/* What adding a client did, in words. `failed` lists can be retried by adding it again. */
+const LIST_NAMES = { wf: 'the Welcome Flow', admin: 'the Admin page' }
+function addedNote({ name, existed, added = [], failed = [] }) {
+  if (failed.length) return { ok: false, text: `${name} is in the studio, but could not be added to ${failed.map(k => LIST_NAMES[k]).join(' and ')}. Add it again to retry.` }
+  const also = added.filter(k => LIST_NAMES[k]).map(k => LIST_NAMES[k]).join(' and ')
+  if (!existed) return { ok: true, text: also ? `${name} added here and to ${also}.` : `${name} added.` }
+  return { ok: true, text: also ? `${name} was already in the studio with its API key. Now added to ${also} too.` : `${name} was already in the studio, so nothing was added twice.` }
+}
+
 export default function PromptForm({ onGenerate, dark = false }) {
   const [clients, setClients]             = useState([])
   const [logoUploading, setLogoUploading] = useState(false)
@@ -36,6 +45,7 @@ export default function PromptForm({ onGenerate, dark = false }) {
   const [newClient, setNewClient]           = useState({ name: '', ghl_api_key: '', location_id: '', logo_url: '' })
   const [addingClient, setAddingClient]     = useState(false)
   const [addClientError, setAddClientError] = useState('')
+  const [addClientNote, setAddClientNote]   = useState(null)   // { ok, text } once a client has been added
 
   const {
     selectedClient, setClient,
@@ -219,6 +229,7 @@ export default function PromptForm({ onGenerate, dark = false }) {
       // Refresh client list
       const updated = await authFetch('/.netlify/functions/clients').then(r => r.json())
       setClients(updated)
+      setAddClientNote(addedNote(data))
       setShowAddClient(false)
       setNewClient({ name: '', ghl_api_key: '', location_id: '', logo_url: '' })
     } catch (err) {
@@ -268,7 +279,7 @@ export default function PromptForm({ onGenerate, dark = false }) {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <label htmlFor="pf-client" className="hgm-label">Client</label>
           <button type="button" className="hgm-link" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-            onClick={() => { setShowAddClient(true); setAddClientError('') }}>
+            onClick={() => { setShowAddClient(true); setAddClientError(''); setAddClientNote(null) }}>
             <IconPlus size={16} stroke={2} aria-hidden="true" /> Add client
           </button>
         </div>
@@ -282,6 +293,7 @@ export default function PromptForm({ onGenerate, dark = false }) {
             {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         )}
+        {addClientNote && <span role="status" className={`hgm-hint ${addClientNote.ok ? 'hgm-hint-ok' : 'hgm-hint-error'}`}>{addClientNote.text}</span>}
       </div>
 
       {/* GHL folder */}
@@ -394,6 +406,7 @@ export default function PromptForm({ onGenerate, dark = false }) {
           <h3 style={{ margin: '0 0 20px', fontSize: 17, fontWeight: 700, color: dark ? '#fff' : '#111827', fontFamily: 'Inter, sans-serif' }}>
             Add New Client
           </h3>
+          <p className="hgm-hint" style={{ margin: '-12px 0 18px' }}>Adding a client here also adds it to the Welcome Flow and the Admin page.</p>
 
           {[
             { key: 'name',        label: 'Client Name',  placeholder: 'e.g. Pine Valley Cabins', required: true },

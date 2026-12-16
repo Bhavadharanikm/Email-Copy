@@ -5,7 +5,8 @@
  *   GET  /.netlify/functions/wf-clients?locationId=X → { match: {...} | null }   (lookup only)
  *   GET  /.netlify/functions/wf-clients?directory=1  → { directory: [{ name, locationId, logoUrl }] }
  *        every client in Email_Client_API, for the repeat booking client picker
- *   POST /.netlify/functions/wf-clients              → { client }
+ *   POST /.netlify/functions/wf-clients              → { client, existed, added, failed }
+ *        a client the studio does not have yet also needs { apiKey }
  *
  * Talks to TWO Supabase projects on purpose:
  *
@@ -14,9 +15,11 @@
  *                                       logo_url from location_id
  *
  * The GHL API key is never stored in the WF table and never sent to the browser.
+ * A new client's key is taken once, on POST, and saved to Email_Client_API only.
  */
 
 import { withAuth } from './_auth.js'
+import { addClient, authOf, cleanLocationId, ClientInputError } from './_clientLists.js'
 const json = (statusCode, body) => ({
   statusCode,
   headers: { 'Content-Type': 'application/json' },
@@ -78,9 +81,10 @@ const rawHandler = async (event) => {
     }
 
     // ── lookup-only: validate a location before the client is created ──────
-    const locationId = event.queryStringParameters?.locationId
-    if (event.httpMethod === 'GET' && locationId) {
-      return json(200, { match: await resolveLocation(locationId) })
+    const asked = event.queryStringParameters?.locationId
+    if (event.httpMethod === 'GET' && asked) {
+      const locationId = cleanLocationId(asked)
+      return json(200, { match: locationId ? await resolveLocation(locationId) : null })
     }
 
     if (event.httpMethod === 'GET' && event.queryStringParameters?.directory) {
@@ -121,47 +125,28 @@ const rawHandler = async (event) => {
       const raw = event.isBase64Encoded
         ? Buffer.from(event.body, 'base64').toString('utf-8')
         : event.body
-      const { name, email, locationId: loc, folderUrl, folderId } = JSON.parse(raw || '{}')
+      const { name, email, locationId: loc, folderUrl, folderId, apiKey, logoUrl: newLogo } = JSON.parse(raw || '{}')
 
-      if (!name?.trim()) return json(400, { error: 'Client name is required' })
-      if (!loc?.trim())  return json(400, { error: 'GHL location ID is required' })
-
-      // the location must exist in the VD project, otherwise nothing can push later
-      const match = await resolveLocation(loc.trim())
-      if (!match) {
-        return json(400, { error: `Location ${loc.trim()} was not found in the client database. Add it there first.` })
-      }
-
-      const res = await fetch(`${url}/rest/v1/email_wf_clients`, {
-        method: 'POST',
-        headers: { ...headers(key), Prefer: 'return=representation' },
-        body: JSON.stringify({
-          client_name:   name.trim(),
-          contact_email: email?.trim() || null,
-          location_id:   loc.trim(),
-          folder_url:    folderUrl?.trim() || null,
-          folder_id:     folderId?.trim()  || null,
-        }),
-      })
-      const text = await res.text()
-      if (!res.ok) {
-        if (text.includes('duplicate key') || res.status === 409) {
-          return json(409, { error: 'That location already has a welcome flow.' })
-        }
-        throw new Error(`WF insert failed (${res.status}): ${text.slice(0, 200)}`)
-      }
-      const [r] = JSON.parse(text)
+      /* Goes on every list at once (_clientLists.js): a client added here also
+         reaches the weekly page and the Admin board. One already here is opened,
+         not refused, after filling in any list it was missing from. */
+      const { wfRow: r, logoUrl, existed, added, failed } = await addClient({
+        name, email, locationId: loc, apiKey, logoUrl: newLogo, wfFolderUrl: folderUrl, wfFolderId: folderId,
+      }, authOf(event))
+      if (!r) throw new Error('The client was saved to the studio, but not to the Welcome Flow list. Add it again to retry.')
       return json(200, {
         client: {
           id: r.id, name: r.client_name, email: r.contact_email || '',
           locationId: r.location_id, folderUrl: r.folder_url || '', folderId: r.folder_id || '',
-          logoUrl: match.logoUrl, createdAt: r.created_at, updatedAt: r.updated_at,
+          logoUrl, createdAt: r.created_at, updatedAt: r.updated_at,
         },
+        existed, added, failed,
       })
     }
 
     return json(405, { error: 'Method Not Allowed' })
   } catch (err) {
+    if (err instanceof ClientInputError) return json(400, { error: err.message })
     console.error('[wf-clients]', err)
     return json(500, { error: err.message })
   }

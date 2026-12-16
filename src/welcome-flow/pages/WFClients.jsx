@@ -6,11 +6,13 @@
  * mirror of the campaign client list.
  *
  * Adding one takes a GHL location ID, which is matched against Email_Client_API in
- * the other project. That match supplies the client name and logo; the API key is
- * resolved server-side at request time and never reaches the browser.
+ * the other project. That match supplies the client name and logo. A client the
+ * studio does not have yet needs its API key too, and is then added to the weekly
+ * page and the Admin board as well (_clientLists.js). Keys are only ever sent up,
+ * never back to the browser.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IconSearch, IconPlus, IconChevronRight, IconUsers, IconCheck, IconAlertCircle } from '@tabler/icons-react'
 import { useWelcomeFlowStore } from '../store/welcomeFlowStore'
@@ -65,35 +67,44 @@ function ClientCard({ client, counts, openFeedback = 0, onOpen }) {
 
 function AddClientForm({ onCancel, onSave, lookupLocation }) {
   const t = useWfTheme()
-  const [f, setF] = useState({ name: '', email: '', locationId: '', folderUrl: '' })
-  const [match, setMatch] = useState(null)      // null | 'checking' | {…} | 'none'
+  const [f, setF] = useState({ name: '', email: '', locationId: '', folderUrl: '', apiKey: '' })
+  const [match, setMatch] = useState(null)      // null | 'checking' | {…} | 'none' | 'invalid' | 'error'
   const [saving, setSaving] = useState(false)
   const [error, setError]   = useState('')
+  const autoName = useRef('')                   // the name last filled in from a match
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
   // resolve the location against the client database as they type
   useEffect(() => {
     const loc = f.locationId.trim()
     if (!loc) { setMatch(null); return }
+    /* A half-typed ID is not a new client; a pasted GHL address is fine. */
+    if (!/^[A-Za-z0-9]{20}$/.test(loc.match(/\/location\/([A-Za-z0-9]+)/)?.[1] || loc)) { setMatch('invalid'); return }
+    let live = true
     setMatch('checking')
     const id = setTimeout(async () => {
       try {
         const m = await lookupLocation(loc)
+        if (!live) return
         setMatch(m || 'none')
-        if (m && !f.name.trim()) setF(prev => ({ ...prev, name: m.clientName }))
-      } catch { setMatch('none') }
+        /* Follow the ID: a name filled from the last match must not stay on a different client. */
+        const filled = autoName.current
+        autoName.current = m?.clientName || ''
+        setF(prev => (!prev.name.trim() || prev.name === filled ? { ...prev, name: autoName.current } : prev))
+      } catch { if (live) setMatch('error') }
     }, 450)
-    return () => clearTimeout(id)
+    return () => { live = false; clearTimeout(id) }
   }, [f.locationId])   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const matched = match && match !== 'checking' && match !== 'none'
-  const valid   = f.name.trim() && matched && !saving
+  const matched = match && typeof match === 'object'
+  const isNew   = match === 'none'               // the studio has no such client yet, so it needs the key
+  const valid   = f.name.trim() && (matched || (isNew && f.apiKey.trim())) && !saving
 
   return (
     <WfCard style={{ padding: 20, marginBottom: 22 }}>
       <div style={{ fontSize: 14, fontWeight: 700, color: t.text, marginBottom: 4 }}>Add a client</div>
       <div style={{ fontSize: 12, color: t.muted, marginBottom: 14 }}>
-        The location ID is matched against your client database, and the GHL key and logo come from there.
+        Adding a client here also adds it to the weekly emails and the Admin page.
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
         <div>
@@ -101,19 +112,28 @@ function AddClientForm({ onCancel, onSave, lookupLocation }) {
           <WfInput value={f.locationId} onChange={set('locationId')} placeholder="VWszdEOrmbETl88rx85j" autoFocus />
           <div style={{ minHeight: 18, marginTop: 6, fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }}>
             {match === 'checking' && <span style={{ color: t.faint }}>Checking…</span>}
-            {match === 'none' && (
+            {isNew && <span style={{ color: t.muted }}>New client, so it needs its GHL API key too.</span>}
+            {(match === 'invalid' || match === 'error') && (
               <><IconAlertCircle size={13} color="#dc2626" />
-                <span style={{ color: '#dc2626' }}>Not found in the client database</span></>
+                <span style={{ color: '#dc2626' }}>
+                  {match === 'invalid' ? 'Paste the full location ID, or the GHL address it is in' : 'Could not check this ID. Try again in a moment'}
+                </span></>
             )}
             {matched && (
               <><IconCheck size={13} color="#16a34a" />
-                <span style={{ color: '#16a34a' }}>Matched: {match.clientName}</span></>
+                <span style={{ color: '#16a34a' }}>Already in the studio: {match.clientName}</span></>
             )}
           </div>
         </div>
+        {isNew && (
+          <div>
+            <label style={{ fontSize: 11.5, color: t.muted, display: 'block', marginBottom: 5 }}>GHL API key *</label>
+            <WfInput value={f.apiKey} onChange={set('apiKey')} placeholder="pit-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autoComplete="off" />
+          </div>
+        )}
         <div>
           <label style={{ fontSize: 11.5, color: t.muted, display: 'block', marginBottom: 5 }}>Client name *</label>
-          <WfInput value={f.name} onChange={set('name')} placeholder="filled from the match" />
+          <WfInput value={f.name} onChange={set('name')} placeholder="as it should appear everywhere" />
         </div>
         <div>
           <label style={{ fontSize: 11.5, color: t.muted, display: 'block', marginBottom: 5 }}>Contact email</label>
@@ -196,7 +216,8 @@ export default function WFClients() {
           onCancel={() => setAdding(false)}
           lookupLocation={lookupLocation}
           onSave={async (data) => {
-            const id = await addClient(data)
+            const { id, failed } = await addClient(data)
+            if (failed.length) throw new Error('Added here, but not to the Admin page. Press Create client again to retry.')
             setAdding(false)
             navigate(`/welcome-flow/${id}`)
           }}
