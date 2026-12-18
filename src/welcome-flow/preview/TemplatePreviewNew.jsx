@@ -65,7 +65,7 @@ import { paintDark } from '../../lib/darkPreview'
 import { layoutArch, archHero, framed, itineraryDays, dayName, timetable, DAY_W, DAY_H, WIDE_W, WIDE_H } from '../../lib/wfEmail2Look'
 import { layoutArcade, arcadeHero, darkColour, tintOf, toward, footLogoColour, objections, captionsOf, calendarTitle } from '../../lib/wfEmail8Look'
 import { layoutHanger, hangerHero, bandColour, points, terms, views, viewFrame, fob, FOB } from '../../lib/wfEmail6Look'
-import { layoutStory, storyHero, firstWords, toldBy, storyParts, storyFrame, stayThings, byline, layoutLast, lastScene } from '../../lib/wfEmail5Look'
+import { layoutStory, storyHero, firstWords, storyHead, storyBrow, storyUnder, toldBy, storyParts, storyFrame, stayThings, byline, layoutLast, lastScene } from '../../lib/wfEmail5Look'
 import { layoutQuote, quoteHero, guestNotes, stillTalk, notePhotos, noteFrame, smallMark, SMALL_MARK } from '../../lib/wfEmail3Look'
 import { layoutRoute, routeHero, joinCurve, backCurve, ringMark, lastPhoto, lineColour, places, areaBlocks, JOIN_H, BACK_H, RING, AREA, LAST, START, END } from '../../lib/wfEmail4Look'
 import { midTone, midweekParts, midweekDay, layoutMidweek, midweekHero, calmLine, CALM_H, FRAMES, dayColours, dayIcon, DAY_ICON } from '../../lib/wfEmail7Look'
@@ -295,7 +295,7 @@ const email4Words = (copy) => JSON.stringify([copy?.headlineText || '', copy?.ct
 /* Email 3's icons follow what the guests say. */
 const email3Words = (copy) => JSON.stringify([copy?.headlineText || '', copy?.ctaText || '', stillTalk(copy).map(d => d.icon)])
 /* Email 5's header carries the guest's first words and who told it, its last photo the closing line, and its icons follow the story. */
-const email5Words = (copy) => JSON.stringify([firstWords(copy), toldBy(copy), copy?.closingLine || '', copy?.ctaText || '', stayThings(copy).map(d => d.icon)])
+const email5Words = (copy) => JSON.stringify([storyHead(copy), storyBrow(copy), storyUnder(copy), toldBy(copy), copy?.closingLine || '', copy?.ctaText || '', stayThings(copy).map(d => d.icon)])
 /* Light icons for Email 5: the client's colour on the page's own. */
 const stayColours = (accent, pageBg) => ({ disc: pageBg, edge: midTone(accent), line: midTone(accent) })
 /* Email 6's hanger carries the headline and the offer; its fobs are counted from the points. */
@@ -3358,7 +3358,7 @@ function buildWeek5Look({ client, copy, images, footerData, story, lastFit, isHe
   const icon = (src, live) => `<div style="width:${DAY_ICON}px;margin:0 auto 12px;line-height:0;font-size:0;">${src ? `<img src="${src}" alt="" width="${DAY_ICON}" height="${DAY_ICON}" style="width:${DAY_ICON}px;height:${DAY_ICON}px;display:block;border:0;outline:none;"/>` : live}</div>`
   const under = (t, color) => `<div class="w7wf-day" style="font-family:${SERIF};font-size:16px;line-height:24px;color:${color};text-align:center;">${t}</div>`
   const tint = mix(accent, 0.1), reminder = br(copy.footerLine).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, t, u) => `<a href="${u}" style="color:${muted};text-decoration:underline;">${t}</a>`)
-  const a = story || layoutStory({ photo: null, font: null, words: firstWords(copy), by: toldBy(copy) })
+  const a = story || layoutStory({ photo: null, font: null, words: storyHead(copy), by: toldBy(copy), eyebrow: storyBrow(copy), under: storyUnder(copy) })
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -6093,9 +6093,9 @@ export default function TemplatePreview({ pulseGenBtn = false, welcomeFlow = fal
   }), headMove), [headMove, tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy?.headlineText, generatedCopy?.sectionSubhead, generatedCopy?.subhead, logoSize, logoLook, logoColor, textSize, heroX, heroY, heroScale, clientFooter])
   /* Email 5's header: the guest's first words over its photo. And its last photo, with the closing line on it. */
   const story = useMemo(() => tpl?.id !== 35 ? null : shiftHead(layoutStory({
-    photo: heroPhoto?.url === photoUrl ? heroPhoto.photo : null, font: behindFont, words: firstWords(generatedCopy), by: toldBy(generatedCopy),
+    photo: heroPhoto?.url === photoUrl ? heroPhoto.photo : null, font: behindFont, words: storyHead(generatedCopy), by: toldBy(generatedCopy), eyebrow: storyBrow(generatedCopy), under: storyUnder(generatedCopy),
     logoTop, logoSize, logoTone: logoLook, logoColor, sizeBy: textSize / 44, x: heroX, y: heroY, zoom: heroScale,
-  }), headMove), [headMove, tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy?.quote, generatedCopy?.headlineText, generatedCopy?.guestFirstName, logoTop, logoSize, logoLook, logoColor, textSize, heroX, heroY, heroScale])
+  }), headMove), [headMove, tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy?.quote, generatedCopy?.headlineText, generatedCopy?.guestFirstName, generatedCopy?.campaignEyebrow, generatedCopy?.sectionSubhead, logoTop, logoSize, logoLook, logoColor, textSize, heroX, heroY, heroScale])
   const lastUrl = tpl?.id === 35 ? (selectedImages?.[9]?.url || selectedImages?.[9]?.thumbnailUrl || '') : ''
   const [lastPhotoRead, setLastPhotoRead] = useState(null)
   useEffect(() => {

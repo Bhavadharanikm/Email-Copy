@@ -8,7 +8,7 @@
  * Generate Images turns into a picture, as the other redesigned welcome emails are.
  */
 import { contrast } from './skyline'
-import { fitHeadline, headlineSvg } from './wfEmail2Look'
+import { fitHeadline, headlineSvg, textWidth } from './wfEmail2Look'
 import { shadeOf, sentences } from './wfEmail7Look'
 import { thingsIn, iconOf } from './wfEmail3Look'
 
@@ -91,6 +91,15 @@ export function firstWords(copy) {
   t = t.replace(/[!,;:]+$/, '').trim()
   return t || String(copy?.headlineText || '').replace(/<[^>]*>|\*\*/g, '').trim()
 }
+/* The header's words come from the copy fields, so the team can change them (Pooja, 18 Dec 2026):
+   the Campaign Eyebrow on top, the Hero Headline large, the Hero Subhead at the foot. An empty field
+   keeps what the design drew before: "A guest story", the guest's first words, "As told by" the guest. */
+const plainText = (t) => String(t ?? '').replace(/<[^>]*>|\*\*/g, '').replace(/\s+/g, ' ').trim()
+export const storyHead = (copy) => plainText(copy?.headlineText) || firstWords(copy)
+export const storyBrow = (copy) => plainText(copy?.campaignEyebrow) || 'A guest story'
+export const storyUnder = (copy) => plainText(copy?.sectionSubhead)
+const ARIAL = { weight: 600, family: 'Arial' }
+const wrapAt = (t, size, room) => { const out = []; let cur = ''; for (const w of t.split(' ')) { const next = cur ? `${cur} ${w}` : w; if (cur && textWidth(ARIAL, next) * size > room) { out.push(cur); cur = w } else cur = next } if (cur) out.push(cur); return out }
 export const toldBy = (copy) => { const n = String(copy?.guestFirstName || '').trim(); return /\bguest$/i.test(n) && !/^(a|an|one|our)\s/i.test(n) ? `a ${n}` : n }
 
 /**
@@ -98,16 +107,21 @@ export const toldBy = (copy) => { const n = String(copy?.guestFirstName || '').t
  * guest's first words large, the photo under them, who told it at the foot.
  * @param x,y,zoom the header photo's own sliders
  */
-export function layoutStory({ photo, font, words, by, logoTop = 30, logoSize: askedLogo = 48, logoTone = null, logoColor = 'original', sizeBy = 1, x = 0, y = 0, zoom = 1 }) {
+export function layoutStory({ photo, font, words, by, eyebrow = 'A guest story', under = '', logoTop = 30, logoSize: askedLogo = 48, logoTone = null, logoColor = 'original', sizeBy = 1, x = 0, y = 0, zoom = 1 }) {
   const logoSize = logoTone?.ratio ? Math.min(askedLogo, Math.round(260 / logoTone.ratio)) : askedLogo
   const { lines, size } = fitHeadline({ font, headline: words, room: 528, want: 74 * sizeBy, most: 3, enough: 0.7 })
   const brow = logoTop + logoSize + 46 + 20, first = brow + 14 + size * 0.86, baselines = lines.map((_, i) => Math.round(first + i * size * 0.98)), foot = (baselines[baselines.length - 1] || first) + size * 0.26
   const lost = logoTone?.light != null && !logoTone.badge && contrast(logoTone.light, 0.06) < 3.2
   const logoFilter = logoColor === 'white' ? 'brightness(0) invert(1)' : logoColor === 'black' ? 'brightness(0)' : lost ? 'brightness(0) invert(1)' : 'none'
   const H = Math.max(840, Math.round(foot + 470))
+  const browText = plainText(eyebrow) || 'A guest story', browCaps = !/[a-z]/.test(browText), browSize = browCaps ? 16 : 20
+  const browW = textWidth(ARIAL, browText) * browSize * (browCaps ? 1.16 : 1), browFit = browW > 528 ? 528 : 0
+  const footText = plainText(under) || (plainText(by) ? `As told by ${plainText(by)}` : '')
+  let footSize = 20, footLines = footText ? wrapAt(footText, 20, 528) : []
+  if (footLines.length > 2) { footSize = 17; footLines = wrapAt(footText, 17, 528).slice(0, 3) }
   const nw = photo?.nw || 3, nh = photo?.nh || 4, across = clamp(50 - (Number(x) || 0) / 4, 0, 100) / 100
   const sc = Math.max(W / nw, H / nh) * clamp(Number(zoom) || 1, 1, 3), dw = nw * sc, dh = nh * sc
-  return { W, H, lines, size, baselines, italic: !!font?.italic, logoTop, logoSize, logoFilter, brow, foot, by: String(by || '').replace(/<[^>]*>|\*\*/g, '').trim(), shade: shadeOf(photo),
+  return { W, H, lines, size, baselines, italic: !!font?.italic, logoTop, logoSize, logoFilter, brow, foot, by: String(by || '').replace(/<[^>]*>|\*\*/g, '').trim(), eyebrow: browText, browCaps, browSize, browFit, footLines, footSize, shade: shadeOf(photo),
     photo: { left: -(dw - W) * across, top: clamp(-(dh - H) * 0.5 + (Number(y) || 0), -(dh - H), 0), width: dw, height: dh } }
 }
 
@@ -119,8 +133,8 @@ export function storyHero({ a, photoUrl, logoUrl, clientName }) {
     <div style="position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(180deg,${tone(0.8)} 0%,${tone(0.62)} ${at(end * 0.62)},${tone(0.12)} ${at(end * 1.12)},${tone(0)} ${at(end * 1.5)},${tone(0)} 74%,${tone(0.5)} 92%,${tone(0.66)} 100%);"></div>
     ${logoUrl ? `<div style="position:absolute;left:6%;top:${pct(a.logoTop, H)};height:${pct(a.logoSize, H)};line-height:0;font-size:0;"><img src="${logoUrl}" alt="${esc(clientName)}" style="height:100%;width:auto;display:inline-block;border:0;filter:${a.logoFilter};"/></div>` : ''}
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="position:absolute;left:0;top:0;width:100%;height:100%;display:block;">${name}
-      <text data-bf x="36" y="${a.brow}" fill="${GLOW}" style="font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:600;">A guest story</text>${headlineSvg(a, '#FFFFFF', 36).replace(/text-anchor="middle"/g, 'text-anchor="start"')}
-      ${a.by ? `<text data-bf x="36" y="${H - 34}" fill="#fff" style="font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:600;">As told by ${esc(a.by)}</text>` : ''}</svg>
+      <text data-bf x="36" y="${a.brow}" fill="${GLOW}"${a.browFit ? ` textLength="${a.browFit}" lengthAdjust="spacingAndGlyphs"` : ''} style="font-family:Arial,Helvetica,sans-serif;font-size:${a.browSize || 20}px;font-weight:${a.browCaps ? 700 : 600};${a.browCaps ? 'letter-spacing:.14em;' : ''}">${esc(a.eyebrow || 'A guest story')}</text>${headlineSvg(a, '#FFFFFF', 36).replace(/text-anchor="middle"/g, 'text-anchor="start"')}
+      ${(a.footLines || (a.by ? [`As told by ${a.by}`] : [])).map((t, i, all) => `<text data-bf x="36" y="${H - 34 - (all.length - 1 - i) * Math.round((a.footSize || 20) * 1.3)}" fill="#fff" style="font-family:Arial,Helvetica,sans-serif;font-size:${a.footSize || 20}px;font-weight:600;">${esc(t)}</text>`).join('')}</svg>
   </div>`
 }
 
