@@ -143,6 +143,7 @@ const WEEK3 = {
     ],
   },
   after: [
+    { key: 'guestLoves',      label: 'What they still talk about', hint: 'Optional. Up to four short things, with commas between, for the icon row. Blank finds them in the reviews' },
     { key: 'bodyBlock2Title', label: 'Body Block Title', hint: 'One line above the closing paragraph' },
     { key: 'bodyBlock2',      label: 'Body Block',       hint: 'The paragraph after the reviews, before the closing line' },
     { key: 'closingLine',     label: 'Closing Line',     hint: '1–2 sentences. Warm but direct' },
@@ -211,6 +212,7 @@ const WEEK5 = {
   ],
   group: null,
   after: [
+    { key: 'stayThings',      label: 'Part of their stay', hint: 'Optional. Up to four short things, with commas between, for the icon row. Blank finds them in the story' },
     { key: 'bodyBlock2Title', label: 'Body Block Title', hint: 'One line over the paragraph that bridges back to booking' },
     { key: 'bodyBlock2',      label: 'Body Block',       hint: 'The bridge back: from their story to your dates, with the code' },
     { key: 'closingLine',     label: 'Closing Line',     hint: '1\u20132 sentences. Warm but direct' },
@@ -268,6 +270,7 @@ const WEEK7 = {
     { key: 'sectionSubhead',  label: 'Hero Subhead',   hint: 'One line under the headline: who this is for and what midweek is' },
     { key: 'introCtaText',    label: 'Hero CTA',       hint: 'The button under the subhead. 2\u20134 words' },
     { key: 'bodyText',        label: 'Body',           hint: 'Two short paragraphs. What midweek is actually like' },
+    { key: 'midweekDay',      label: 'One midweek day', hint: 'Optional. Up to four short things, with commas between, for the icon row. Blank finds them in the copy' },
   ],
   group: null,
   after: [
@@ -313,6 +316,7 @@ const WEEK8 = {
     { key: 'bodyBlock2',      label: 'Body Block 2',       hint: 'The calendar step, and the 30-day undo' },
     { key: 'closingLine',     label: 'Closing Line',       hint: '1\u20132 sentences. The push to pick the dates' },
     { key: 'contactFallback', label: 'Contact Fallback',   hint: 'The phone line, e.g. "Prefer to book by phone? Call \u2026"' },
+    { key: 'snapshotCaptions', label: 'Snapshot captions', hint: 'Optional. Two short captions, with a comma between, for the two snapshots in the header. Blank leaves them plain' },
     { key: 'ctaText',         label: 'CTA Button',         hint: '2\u20134 words' },
     { key: 'ctaUrl',          label: 'CTA URL',            hint: 'Full URL with https://' },
     { key: 'footerLine',      label: 'Footer',             hint: 'The code reminder' },

@@ -1,5 +1,8 @@
 import { runHandler } from './_adapter.js'
 import { handler as addClient }          from '../netlify/functions/add-client.js'
+import { handler as routeStart }         from '../netlify/functions/route-start.js'
+import { handler as wfSnapshotCaptions } from '../netlify/functions/wf-snapshot-captions.js'
+import { handler as carouselImages }     from '../netlify/functions/carousel-images.js'
 import { handler as analyzeImageFocal }  from '../netlify/functions/analyze-image-focal.js'
 import { handler as deleteClient }       from '../netlify/functions/delete-client.js'
 import { handler as clients }            from '../netlify/functions/clients.js'
@@ -47,6 +50,9 @@ export const config = {
 
 const HANDLERS = {
   'add-client':          addClient,
+  'route-start':         routeStart,
+  'wf-snapshot-captions': wfSnapshotCaptions,
+  'carousel-images':     carouselImages,
   'analyze-image-focal': analyzeImageFocal,
   'delete-client':       deleteClient,
   'clients':             clients,

@@ -175,13 +175,17 @@ function restyle(style, font) {
 
 /* Swap the fonts in every inline style and add what they need to the <head>.
    Returns the HTML untouched when the client has no fonts set. */
-export function applyBrandFonts(html, fd) {
+/* marked: only text marked data-bf takes the client's fonts. Welcome Email 1 uses
+   it: a client font shows to everyone only inside a picture, so the words that
+   stay words keep fonts Gmail has. */
+export function applyBrandFonts(html, fd, { marked = false } = {}) {
   const fonts = brandFontsFrom(fd)
-  if (!fonts || !html) return html
+  if (!fonts || !html || (marked && !/\sdata-bf\b/.test(html))) return html
 
   let out = html.replace(/<([a-zA-Z][\w-]*)\b([^<>]*?)\sstyle="([^"]*)"/g, (m, tag, pre, style) => {
-    if (!/font-family\s*:/i.test(style)) return m
-    const font = fonts[roleOf(tag.toLowerCase(), style)]
+    if (!/font-family\s*:/i.test(style) || (marked && !/\bdata-bf\b/.test(pre))) return m
+    const role = (pre.match(/\bdata-bf="(\w+)"/) || [])[1]        // a drawing can say what its text is
+    const font = fonts[role || roleOf(tag.toLowerCase(), style)]
     return font ? `<${tag}${pre} style="${restyle(style, font)}"` : m
   })
   out = ARROW_FALLBACK(out)

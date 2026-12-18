@@ -16,13 +16,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { IconArrowLeft } from '@tabler/icons-react'
 import { useWelcomeFlowStore } from '../store/welcomeFlowStore'
+import { newDesignsFor } from '../designWall'
+import WFImagesClassic from '../classic/WFImagesClassic'
 import { useWfTheme, WfCard, WfButton, WfStepNav } from '../components/wfUi'
 import { wfImageSlots, WF_IMAGE_POSITIONS } from '../wfImageSlots'
 import { fetchGhlImages, uploadLogo, analyzeImageFocal } from '../../lib/api'
 import SlotImagePicker from '../../components/SlotImagePicker'
 
 
-export default function WFImages() {
+function WFImagesNew() {
   const { clientId, emailId } = useParams()
   const navigate = useNavigate()
   const t = useWfTheme()
@@ -175,8 +177,20 @@ export default function WFImages() {
         onRemove={(i) => { const next = [...slots]; next[i] = null; save(next) }}
         logoUrl={logoUrl} logoUploading={logoUploading} logoMsg={logoMsg} logoStatus={logoStatus} onLogoFile={handleLogoUpload}
         folders={folders} images={images} generated={generated} loading={loading} error={error}
-        folderStack={folderStack} setFolderStack={setFolderStack}
+        folderStack={folderStack} setFolderStack={setFolderStack} locationId={locationId}
       />
     </div>
   )
+}
+
+/* The design wall: a client Pooja has not opened up to the December 2026 designs gets
+   today's live page, unchanged (see designWall.js). Nothing renders until the client
+   list has loaded, so neither page can save anything for the wrong client. */
+export default function WFImages() {
+  const { clientId } = useParams()
+  const { getClient, ensureClients, clientsLoaded } = useWelcomeFlowStore()
+  useEffect(() => { ensureClients() }, [ensureClients])
+  if (!clientsLoaded) return <div data-designs="waiting" style={{ maxWidth: 820, margin: '0 auto', padding: '32px 24px', fontSize: 13, color: '#667085', textAlign: 'center' }}>Loading…</div>
+  const client = getClient(clientId)
+  return newDesignsFor(client) ? <div data-designs="new"><WFImagesNew /></div> : <div data-designs="classic"><WFImagesClassic /></div>
 }

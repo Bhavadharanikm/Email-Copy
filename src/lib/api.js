@@ -303,3 +303,14 @@ export const saveWeeklyEmail    = (payload)    => post('/weekly-data', { kind: '
 export const wfFeedbackFixedList = (clientName = '') => get('/wf-feedback-fixed', clientName ? { clientName } : {})
 export const wfMarkFeedbackFixed = ({ wfEmailId, clientName, emailNumber, noteText, fixed }) =>
   post('/wf-feedback-fixed', { wfEmailId, clientName, emailNumber, noteText, fixed })
+
+/* Welcome Email 4: where its map line starts on the header photo. */
+export const routeStart = ({ imageUrl }) =>
+  post('/route-start', { imageUrl })
+
+/* Welcome Email 8: two short captions for its snapshots, written from the photos. */
+export const snapshotCaptions = ({ photos, words }) =>
+  post('/wf-snapshot-captions', { photos, words })
+
+/* The image pickers' carousel photos tab. */
+export const fetchCarouselImages = ({ locationId }) => get('/carousel-images', { locationId })

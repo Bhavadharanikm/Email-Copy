@@ -1,8 +1,9 @@
 /**
  * SlotImagePicker — the image step for the welcome flow and repeat booking,
  * in the same layout as the weekly campaign's ImagePicker: the chosen photos
- * across the top (logo first), the client's GHL media library below, every
- * photo shown whole (no cropping).
+ * across the top (logo first), the client's photos below (their GHL media
+ * library or their carousel photos, one tab each), every photo shown whole
+ * (no cropping).
  *
  * It only draws. Each page keeps its own data: which slots its template uses
  * (slotList), what is in them (slots, by position), the media it fetched, and
@@ -12,6 +13,7 @@ import { useRef, useState } from 'react'
 import {
   IconUpload, IconX, IconPhoto, IconChevronRight, IconArrowLeft, IconFolder, IconCheck,
 } from '@tabler/icons-react'
+import { PhotoSourceTabs, CarouselPhotos } from './CarouselPhotos'
 
 const nice = (name = '') => String(name).replace(/\.[^.]+$/, '')
 
@@ -19,11 +21,12 @@ export default function SlotImagePicker({
   slotList, slots, onPick, onRemove,
   logoUrl, logoUploading, logoMsg, logoStatus, onLogoFile,
   folders = [], images = [], generated = [], loading, error,
-  folderStack, setFolderStack,
+  folderStack, setFolderStack, locationId,
   underStepNav = false,
 }) {
   const logoInputRef = useRef(null)
   const [showGenerated, setShowGenerated] = useState(false)
+  const [source, setSource] = useState('ghl')   // which library is showing
 
   const positions = slotList.map(s => s.index)
   const filled    = positions.filter(i => slots[i]).length
@@ -91,6 +94,12 @@ export default function SlotImagePicker({
 
       {/* ── Media library ── */}
       <section className="hgm-card ip-library" aria-label="Media library">
+        <PhotoSourceTabs source={source} onChange={setSource} />
+
+        {source === 'carousel' ? (
+          <CarouselPhotos locationId={locationId} allFull={allFull} onPick={onPick}
+            tagOf={img => slotList.find(s => slots[s.index]?.id === img.id)?.label} />
+        ) : (<>
         <div className="ip-head" style={{ marginBottom: 12 }}>
           <nav className="ip-crumbs" aria-label="Folder">
             <button type="button" onClick={() => setFolderStack([])} disabled={!folderStack.length}
@@ -155,6 +164,7 @@ export default function SlotImagePicker({
             })}
           </div>
         )}
+        </>)}
       </section>
     </div>
   )
