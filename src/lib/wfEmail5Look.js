@@ -95,7 +95,9 @@ export function firstWords(copy) {
    the Campaign Eyebrow on top, the Hero Headline large, the Hero Subhead at the foot. An empty field
    keeps what the design drew before: "A guest story", the guest's first words, "As told by" the guest. */
 const plainText = (t) => String(t ?? '').replace(/<[^>]*>|\*\*/g, '').replace(/\s+/g, ' ').trim()
-export const storyHead = (copy) => plainText(copy?.headlineText) || firstWords(copy)
+/* No quote marks in the header headline: the copy step sometimes wraps it in them when it borrows the
+   guest's words (Saguaro, 18 Dec 2026: "The golf trip of a lifetime" in quotes). */
+export const storyHead = (copy) => plainText(copy?.headlineText).replace(/["\u201C\u201D\u201E]/g, '').replace(/\s+/g, ' ').trim() || firstWords(copy)
 export const storyBrow = (copy) => plainText(copy?.campaignEyebrow) || 'A guest story'
 export const storyUnder = (copy) => plainText(copy?.sectionSubhead)
 const ARIAL = { weight: 600, family: 'Arial' }
