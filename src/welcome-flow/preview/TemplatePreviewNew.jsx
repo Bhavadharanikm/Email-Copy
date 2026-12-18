@@ -5399,6 +5399,7 @@ function edMeta(section, name) {
     if (name === 'Words') return { label: 'Move up or down', hint: 'Put the words on the calmest part of the photo', start: IconArrowUp, end: IconArrowDown }
     if (name === 'Sun') return { label: 'Move up or down', hint: 'Moves the sun ring or the voice line', start: IconArrowUp, end: IconArrowDown }
     if (name === 'Line') return { label: 'Midweek line', start: IconArrowUp, end: IconArrowDown }
+    if (name === 'Lift') return { label: 'Move up or down', hint: 'Moves the headline', start: IconArrowUp, end: IconArrowDown }
     if (name === 'Size') return { label: 'Text size', start: IconMinus, end: IconPlus }
     if (name === 'Move') return { label: 'Move up or down', hint: 'Stops when it reaches the logo', start: IconArrowUp, end: IconArrowDown }
     if (name === 'Top')  return { label: 'Vertical spacing', start: IconArrowsVertical, end: IconArrowsVertical }
@@ -5541,6 +5542,14 @@ function weeklyTemplateList(isAdmin, designIds = null) {
  * the weekly ones. Everything else — Puppeteer generation, the edit controls,
  * zoom, mobile view — is shared, so both workflows behave identically.
  */
+/* The welcome headers' headline slider (Pooja, 18 Dec 2026): moves the headline, with its eyebrow,
+   up or down from where the design put it. 0 leaves the header exactly as drawn. */
+const shiftHead = (a, by) => {
+  const d = Math.round(Number(by) || 0)
+  if (!a || !d || !Array.isArray(a.baselines)) return a
+  return { ...a, baselines: a.baselines.map(b => b + d), ...(a.browY != null ? { browY: a.browY + d } : {}), ...(a.foot != null ? { foot: a.foot + d } : {}) }
+}
+
 export default function TemplatePreview({ pulseGenBtn = false, welcomeFlow = false, templateId = null,
   /* bakedImages false draws the design from the photos themselves rather than
      the generated PNGs, so the welcome flow can offer the editable preview
@@ -5858,7 +5867,7 @@ export default function TemplatePreview({ pulseGenBtn = false, welcomeFlow = fal
       logoColor, logoTop, logoRight, logoSize, footerLogoColor, footerLogoSize, footerLogoBox, footerLogoBaked,
       img1Scale, img1X, img1Y, img2Scale, img2X, img2Y, img3Scale, img3X, img3Y,
       img4Scale, img4X, img4Y, img5Scale, img5X, img5Y, img6Scale, img6X, img6Y, img7Scale, img7X, img7Y,
-      ...(design ? { img8Scale, img8X, img8Y, img9Scale, img9X, img9Y, headMove } : tpl?.id === 35 ? { img8Scale, img8X, img8Y, img9Scale, img9X, img9Y } : {}),
+      ...(design ? { img8Scale, img8X, img8Y, img9Scale, img9X, img9Y, headMove } : tpl?.id === 35 ? { img8Scale, img8X, img8Y, img9Scale, img9X, img9Y, headMove } : [32, 34, 36, 37, 38, 39].includes(tpl?.id) ? { headMove } : {}),
     } })
   }, [welcomeFlow, editorReadyFor, tpl?.id, headlineBehind, chatBefore, heroScale, heroX, heroY, textSize, textTop, textLeft,
       logoColor, logoTop, logoRight, logoSize, footerLogoColor, footerLogoSize, footerLogoBox, footerLogoBaked,
@@ -6004,29 +6013,29 @@ export default function TemplatePreview({ pulseGenBtn = false, welcomeFlow = fal
   }, [needsDepth, heroPhoto?.url])  // eslint-disable-line react-hooks/exhaustive-deps
   /* Email 2's header: the headline measured in its own font, the logo in a
      colour that reads on the band. */
-  const arch = useMemo(() => tpl?.id !== 32 ? null : layoutArch({
+  const arch = useMemo(() => tpl?.id !== 32 ? null : shiftHead(layoutArch({
     font: behindFont, headline: (generatedCopy?.headlineText || '').replace(/\.$/, ''), fd: clientFooter,
     logoTop, logoSize, logoTone: logoLook, logoColor, sizeBy: textSize / 44,
-  }), [tpl?.id, behindFont, generatedCopy?.headlineText, clientFooter, logoTop, logoSize, logoLook, logoColor, textSize])
+  }), headMove), [headMove, tpl?.id, behindFont, generatedCopy?.headlineText, clientFooter, logoTop, logoSize, logoLook, logoColor, textSize])
   /* Email 9's header: the question set into the photo's speech bubble. */
-  const chat = useMemo(() => tpl?.id !== 39 ? null : layoutChat({
+  const chat = useMemo(() => tpl?.id !== 39 ? null : shiftHead(layoutChat({
     font: behindFont, headline: chatHeadline(generatedCopy), logoTop, logoSize, logoTone: logoLook, logoColor, sizeBy: textSize / 44,
-  }), [tpl?.id, behindFont, generatedCopy?.headlineText, generatedCopy?.subjectLine, logoTop, logoSize, logoLook, logoColor, textSize])  // eslint-disable-line react-hooks/exhaustive-deps
+  }), headMove), [headMove, tpl?.id, behindFont, generatedCopy?.headlineText, generatedCopy?.subjectLine, logoTop, logoSize, logoLook, logoColor, textSize])  // eslint-disable-line react-hooks/exhaustive-deps
   /* Email 7's header: where the line can run flat in this photo, or under it. */
-  const midweek = useMemo(() => tpl?.id !== 37 ? null : layoutMidweek({
+  const midweek = useMemo(() => tpl?.id !== 37 ? null : shiftHead(layoutMidweek({
     photo: heroPhoto?.url === photoUrl ? heroPhoto.photo : null, font: behindFont, headline: (generatedCopy?.headlineText || '').replace(/\.$/, ''), logoTop, logoSize, logoTone: logoLook, logoColor,
     sizeBy: textSize / 44, lineBy: textTop - 34, x: heroX, y: heroY, zoom: heroScale,
-  }), [tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy?.headlineText, logoTop, logoSize, logoLook, logoColor, textSize, textTop, heroX, heroY, heroScale])
+  }), headMove), [headMove, tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy?.headlineText, logoTop, logoSize, logoLook, logoColor, textSize, textTop, heroX, heroY, heroScale])
   /* Email 4's header: the photo, the headline and where the line sets off. */
   /* Email 4: the line's start is free for the AI's answer while the sliders sit at the default, or
      where the last answer put them for an earlier header photo (nobody has moved them by hand). */
   const routeAuto = useRef(null)
   const routeFree = tpl?.id === 34 && ((textLeft === START.x && textTop === START.y) || (!!routeAuto.current && routeAuto.current.url !== photoUrl && textLeft === routeAuto.current.sx && textTop === routeAuto.current.sy))
-  const route = useMemo(() => tpl?.id !== 34 ? null : layoutRoute({
+  const route = useMemo(() => tpl?.id !== 34 ? null : shiftHead(layoutRoute({
     photo: heroPhoto?.url === photoUrl ? heroPhoto.photo : null, font: behindFont, headline: (generatedCopy?.headlineText || '').replace(/\.$/, ''), logoTop, logoSize, logoTone: logoLook, logoColor,
     sizeBy: textSize / 44, startX: textLeft, startY: textTop, x: heroX, y: heroY, zoom: heroScale,
     spot: routeFree && routeSpot?.url === photoUrl && !routeSpot.error ? routeSpot : null,
-  }), [tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy?.headlineText, logoTop, logoSize, logoLook, logoColor, textSize, textLeft, textTop, heroX, heroY, heroScale, routeSpot, routeFree])
+  }), headMove), [headMove, tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy?.headlineText, logoTop, logoSize, logoLook, logoColor, textSize, textLeft, textTop, heroX, heroY, heroScale, routeSpot, routeFree])
   /* Email 4's map line starts at the property: the AI looks at each header photo once. */
   useEffect(() => {
     if (!routeFree || !photoUrl || routeSpot?.url === photoUrl) return
@@ -6051,17 +6060,17 @@ export default function TemplatePreview({ pulseGenBtn = false, welcomeFlow = fal
     sizeBy: textSize / 44, moveBy: textTop - 34, x: heroX, y: heroY, zoom: heroScale, accent: clientFooter?.buttonColor,
   }), [tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy?.headlineText, generatedCopy?.ctaText, logoTop, logoSize, logoLook, logoColor, textSize, textTop, heroX, heroY, heroScale, clientFooter?.buttonColor])
   /* Email 8's header: the arches, the calendar and the snapshots, sized to the words. */
-  const arcade = useMemo(() => tpl?.id !== 38 ? null : layoutArcade({
+  const arcade = useMemo(() => tpl?.id !== 38 ? null : shiftHead(layoutArcade({
     photo: heroPhoto?.url === photoUrl ? heroPhoto.photo : null, font: behindFont, eyebrow: generatedCopy?.campaignEyebrow, headline: (generatedCopy?.headlineText || '').replace(/\.$/, ''),
     calTitle: calendarTitle(generatedCopy), captions: captionsOf(snapCaptions ? { snapshotCaptions: snapCaptions } : generatedCopy), has: [!!selectedImages?.[1]?.url, !!selectedImages?.[2]?.url],
     logoTop, logoSize, logoTone: logoLook, logoColor, sizeBy: textSize / 44, moveBy: textTop - 34, x: heroX, y: heroY, zoom: heroScale, page: clientFooter?.bgColor || '#ffffff', dark: darkColour(clientFooter),
-  }), [tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy, selectedImages, logoTop, logoSize, logoLook, logoColor, textSize, textTop, snapCaptions, heroX, heroY, heroScale, clientFooter])
+  }), headMove), [headMove, tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy, selectedImages, logoTop, logoSize, logoLook, logoColor, textSize, textTop, snapCaptions, heroX, heroY, heroScale, clientFooter])
   /* Email 8's phone header: the same words and photos, drawn for a 390px screen. */
-  const arcadePhone = useMemo(() => tpl?.id !== 38 ? null : layoutArcade({
+  const arcadePhone = useMemo(() => tpl?.id !== 38 ? null : shiftHead(layoutArcade({
     photo: heroPhoto?.url === photoUrl ? heroPhoto.photo : null, font: behindFont, eyebrow: generatedCopy?.campaignEyebrow, headline: (generatedCopy?.headlineText || '').replace(/\.$/, ''),
     calTitle: calendarTitle(generatedCopy), captions: captionsOf(snapCaptions ? { snapshotCaptions: snapCaptions } : generatedCopy), has: [!!selectedImages?.[1]?.url, !!selectedImages?.[2]?.url],
     logoTop, logoSize, logoTone: logoLook, logoColor, sizeBy: textSize / 44, moveBy: Math.round((textTop - 34) * 1.3), x: heroX, y: heroY, zoom: heroScale, page: clientFooter?.bgColor || '#ffffff', dark: darkColour(clientFooter), phone: true,
-  }), [tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy, selectedImages, logoTop, logoSize, logoLook, logoColor, textSize, textTop, snapCaptions, heroX, heroY, heroScale, clientFooter])
+  }), Math.round(headMove * 1.3)), [headMove, tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy, selectedImages, logoTop, logoSize, logoLook, logoColor, textSize, textTop, snapCaptions, heroX, heroY, heroScale, clientFooter])
   const writeSnapCaptions = (force = false) => {
     const shots = [selectedImages?.[1]?.url, selectedImages?.[2]?.url]
     if (tpl?.id !== 38 || !shots[0] || !shots[1]) return
@@ -6078,15 +6087,15 @@ export default function TemplatePreview({ pulseGenBtn = false, welcomeFlow = fal
     writeSnapCaptions()
   }, [tpl?.id, allowGenerate, editorReadyFor, snapCaptions, generatedCopy?.snapshotCaptions, selectedImages?.[1]?.url, selectedImages?.[2]?.url])  // eslint-disable-line react-hooks/exhaustive-deps
   /* Email 6's header: the door hanger, sized to its words. */
-  const hanger = useMemo(() => tpl?.id !== 36 ? null : layoutHanger({
+  const hanger = useMemo(() => tpl?.id !== 36 ? null : shiftHead(layoutHanger({
     photo: heroPhoto?.url === photoUrl ? heroPhoto.photo : null, font: behindFont, headline: (generatedCopy?.headlineText || '').replace(/\.$/, ''), subhead: generatedCopy?.sectionSubhead || generatedCopy?.subhead,
     logoSize, logoTone: logoLook, logoColor, sizeBy: textSize / 44, x: heroX, y: heroY, zoom: heroScale, band: bandColour(clientFooter),
-  }), [tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy?.headlineText, generatedCopy?.sectionSubhead, generatedCopy?.subhead, logoSize, logoLook, logoColor, textSize, heroX, heroY, heroScale, clientFooter])
+  }), headMove), [headMove, tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy?.headlineText, generatedCopy?.sectionSubhead, generatedCopy?.subhead, logoSize, logoLook, logoColor, textSize, heroX, heroY, heroScale, clientFooter])
   /* Email 5's header: the guest's first words over its photo. And its last photo, with the closing line on it. */
-  const story = useMemo(() => tpl?.id !== 35 ? null : layoutStory({
+  const story = useMemo(() => tpl?.id !== 35 ? null : shiftHead(layoutStory({
     photo: heroPhoto?.url === photoUrl ? heroPhoto.photo : null, font: behindFont, words: firstWords(generatedCopy), by: toldBy(generatedCopy),
     logoTop, logoSize, logoTone: logoLook, logoColor, sizeBy: textSize / 44, x: heroX, y: heroY, zoom: heroScale,
-  }), [tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy?.quote, generatedCopy?.headlineText, generatedCopy?.guestFirstName, logoTop, logoSize, logoLook, logoColor, textSize, heroX, heroY, heroScale])
+  }), headMove), [headMove, tpl?.id, heroPhoto, photoUrl, behindFont, generatedCopy?.quote, generatedCopy?.headlineText, generatedCopy?.guestFirstName, logoTop, logoSize, logoLook, logoColor, textSize, heroX, heroY, heroScale])
   const lastUrl = tpl?.id === 35 ? (selectedImages?.[9]?.url || selectedImages?.[9]?.thumbnailUrl || '') : ''
   const [lastPhotoRead, setLastPhotoRead] = useState(null)
   useEffect(() => {
@@ -8224,13 +8233,14 @@ ${useLoraFont ? '<link href="https://fonts.googleapis.com/css2?family=Lora:wght@
               key: 'headline', label: 'Headline', color: '#059669', bg: dark ? 'rgba(5,150,105,0.15)' : '#ecfdf5',
               controls: (tpl?.id === 32 || tpl?.id === 33 || tpl?.id === 35 || tpl?.id === 36 || tpl?.id === 38 || tpl?.id === 34 || tpl?.id === 37 || tpl?.id === 39) ? [
                 { name: 'Size', min: 26, max: 56, step: 1, val: textSize, set: setTextSize, toDisplay: v => `${Math.round(v / 44 * 100)}%` },
-                ...(tpl?.id === 33 ? [{ name: 'Words', min: -126, max: 334, step: 2, val: textTop, set: setTextTop, toDisplay: v => v === 34 ? 'Auto' : v > 34 ? `${v - 34} lower` : `${34 - v} higher` }] : []),
-                ...(tpl?.id === 35 ? [{ name: 'Sun', min: -166, max: 234, step: 2, val: textTop, set: setTextTop, toDisplay: v => v === 34 ? 'Auto' : v > 34 ? `${v - 34} lower` : `${34 - v} higher` }] : []),
+                ...([32, 34, 35, 36, 37, 38, 39].includes(tpl?.id) ? [{ name: 'Lift', min: -300, max: 360, step: 2, val: headMove, set: setHeadMove, toDisplay: v => v === 0 ? 'Auto' : v > 0 ? `${v} lower` : `${-v} higher` }] : []),
+                ...(tpl?.id === 33 ? [{ name: 'Words', min: -300, max: 400, step: 2, val: textTop, set: setTextTop, toDisplay: v => v === 34 ? 'Auto' : v > 34 ? `${v - 34} lower` : `${34 - v} higher` }] : []),
+                ...(tpl?.id === 35 ? [{ name: 'Sun', min: -300, max: 300, step: 2, val: textTop, set: setTextTop, toDisplay: v => v === 34 ? 'Auto' : v > 34 ? `${v - 34} lower` : `${34 - v} higher` }] : []),
               ] : behind?.ok ? [
                 /* Set into the photo, both start from the automatic place: the size as a
                    share of it, the spacing as pixels up or down from it. */
                 { name: 'Size', min: 26, max: 56,  step: 1, val: textSize, set: setTextSize, toDisplay: v => `${Math.round(v / 44 * 100)}%` },
-                { name: 'Top',  min: -66, max: 94, step: 2, val: textTop,  set: setTextTop,  toDisplay: v => v === 34 ? 'Auto' : v > 34 ? `${v - 34} lower` : `${34 - v} higher` },
+                { name: 'Top',  min: -200, max: 300, step: 2, val: textTop,  set: setTextTop,  toDisplay: v => v === 34 ? 'Auto' : v > 34 ? `${v - 34} lower` : `${34 - v} higher` },
               ] : [
                 { name: 'Size',  min: 18, max: design ? 84 : 56,  step: 1, val: textSize, set: setTextSize, unit: 'px' },
                 /* Email 3 WF places its headline 210px below the logo plus this value,
@@ -8246,12 +8256,12 @@ ${useLoraFont ? '<link href="https://fonts.googleapis.com/css2?family=Lora:wght@
             ...(tpl?.id === 37 ? [{
               icon: (<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><rect x="3" y="9" width="18" height="7" rx="3.5"/></svg>),
               key: 'week', label: 'Week strip', color: '#B4714A', bg: dark ? 'rgba(180,113,74,0.15)' : '#fdf5f0',
-              controls: [{ name: 'Line', min: -126, max: 194, step: 2, val: textTop, set: setTextTop, toDisplay: v => v === 34 ? 'Auto' : v > 34 ? `${v - 34} lower` : `${34 - v} higher` }],
+              controls: [{ name: 'Line', min: -300, max: 300, step: 2, val: textTop, set: setTextTop, toDisplay: v => v === 34 ? 'Auto' : v > 34 ? `${v - 34} lower` : `${34 - v} higher` }],
             }] : []),
             ...(tpl?.id === 38 ? [{
               icon: (<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><rect x="3" y="5" width="12" height="14" rx="1"/><rect x="13" y="9" width="8" height="10" rx="1"/></svg>),
               key: 'snaps', label: 'Calendar and photos', color: '#B4914E', bg: dark ? 'rgba(180,145,78,0.15)' : '#fbf6ec',
-              controls: [{ name: 'Move', min: -160, max: 160, step: 2, val: textTop, set: setTextTop, toDisplay: v => v === 34 ? 'Auto' : v > 34 ? `${v - 34} lower` : `${34 - v} higher` }],
+              controls: [{ name: 'Move', min: -300, max: 300, step: 2, val: textTop, set: setTextTop, toDisplay: v => v === 34 ? 'Auto' : v > 34 ? `${v - 34} lower` : `${34 - v} higher` }],
             }] : []),
             /* Email 4's line: the point it leaves from on the header photo, and the point it
                stops at in the last one. Both are put on whatever the photos show. */
@@ -8333,7 +8343,7 @@ ${useLoraFont ? '<link href="https://fonts.googleapis.com/css2?family=Lora:wght@
             icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg>}>
             {[
               { name: 'Size',  min: 20, max: 160, step: 2, val: logoSize,  set: setLogoSize,  unit: 'px' },
-              { name: 'Top',   min: 0,  max: design ? 160 : 60,  step: 2, val: logoTop,   set: setLogoTop,   unit: 'px' },
+              { name: 'Top',   min: 0,  max: design ? 160 : (tpl?.id >= 31 && tpl?.id <= 39) ? 360 : 60,  step: 2, val: logoTop,   set: setLogoTop,   unit: 'px' },
               ...(!design && tpl?.id !== 18 && tpl?.id !== 19 ? [{ name: 'Right', min: 0, max: 580, step: 4, val: logoRight, set: setLogoRight, unit: 'px' }] : []),
             ].map(ctrl => <EdSlider key={ctrl.name} ctrl={ctrl} {...edMeta('logo', ctrl.name)} />)}
             <EdChoice label="Colour" value={logoColor} onChange={setLogoColor} options={TINTS} />
