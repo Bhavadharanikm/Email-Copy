@@ -8220,7 +8220,15 @@ ${useLoraFont ? '<link href="https://fonts.googleapis.com/css2?family=Lora:wght@
               key: 'image', label: 'Image', color: '#2563eb', bg: dark ? 'rgba(37,99,235,0.15)' : '#eff6ff',
               controls: [
                 { name: 'Left', min: -200, max: 200, step: 4, val: heroX,     set: setHeroX,     unit: 'px' },
-                { name: 'Top', min: -200, max: 200, step: 4, val: heroY,     set: setHeroY,     unit: 'px' },
+                { name: 'Top', ...(() => {
+                  /* Emails 3 to 8 move the photo by pixels, so the slider reaches as far as the photo hangs past
+                     its frame (Ananya, 18 Dec 2026: a tall drone photo stopped at -200). Never less than before. */
+                  const lay = chatBefore ? null : ({ 33: quote, 34: route, 35: story, 36: hanger, 37: midweek, 38: arcade })[tpl?.id]
+                  const frame = tpl?.id === 37 ? lay?.photoH : tpl?.id === 38 ? 540 : lay?.H
+                  const tall = lay?.photo ? lay.photo.height + (lay.photo.grow ? lay.photo.grow.to - lay.photo.grow.band : 0) : 0
+                  const r = Math.max(200, Math.ceil(Math.max(0, tall - (frame || tall)) / 4) * 4)
+                  return { min: -r, max: r }
+                })(), step: 4, val: heroY,     set: setHeroY,     unit: 'px' },
                 { name: 'Zoom',  min: design ? 0.5 : 1, max: 2.5, step: 0.05, val: heroScale, set: setHeroScale, unit: 'x', toDisplay: v => v.toFixed(2) },
               ]
             },

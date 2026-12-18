@@ -116,8 +116,8 @@ export function wfImageSlots(week, copy, images) {
     ]
     case 9: return [
       /* Positions 1 and 2, where its two photos have always been. */
-      { index: 1, label: 'Header photo', desc: 'Inside the big speech bubble at the top' },
-      { index: 2, label: 'Photo in the chat', desc: 'Sent like a picture, under the last answer' },
+      { index: 1, label: 'Top photo, in the big bubble', desc: 'Inside the big speech bubble at the top' },
+      { index: 2, label: 'Photo lower down the chat', desc: 'Sent like a picture, under the last answer' },
     ]
     default: return [0, 1, 2, 3, 4, 5].map(i => i === 0 ? hero() : { index: i, label: `Image ${i + 1}`, desc: '' })
   }
